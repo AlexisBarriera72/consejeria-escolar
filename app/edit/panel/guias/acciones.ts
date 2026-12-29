@@ -1,10 +1,10 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { exigirPanel } from '@/lib/guardia';
 import { crudo, guardarPreguntas } from '@/lib/contenido';
+import { guardarYRefrescar, type Resultado } from '@/lib/guardado';
+import { sanear } from '@/lib/sanear';
 import { revisar, puedePublicar } from '@/lib/semaforo';
 import type { Pregunta } from '@/lib/tipos';
 
@@ -20,7 +20,7 @@ const Entrada = z.object({
   id: z.string().min(1),
   categoriaId: z.string().min(1),
   pregunta: z.string().trim().min(1).max(200),
-  respuesta: z.string().max(50_000),
+  respuesta: z.string().max(50_000).transform(sanear),
   slug: z
     .string()
     .trim()
@@ -30,12 +30,9 @@ const Entrada = z.object({
   publicar: z.boolean(),
 });
 
-export type ResultadoGuardado =
-  { ok: true; id: string } | { ok: false; error: string };
-
 export async function guardarGuia(
   entrada: z.input<typeof Entrada>,
-): Promise<ResultadoGuardado> {
+): Promise<Resultado> {
   const sesion = await exigirPanel();
 
   const datos = Entrada.safeParse(entrada);
@@ -62,7 +59,7 @@ export async function guardarGuia(
     }
   }
 
-  const todas = await crudo.preguntas();
+  const { datos: todas, version } = await crudo.preguntas();
 
   // Un slug repetido haría que dos guías se pelearan por la misma dirección
   // y una de las dos quedara inalcanzable.
@@ -107,14 +104,13 @@ export async function guardarGuia(
     ? todas.map((p) => (p.id === d.id ? actualizada : p))
     : [...todas, actualizada];
 
-  await guardarPreguntas(
-    siguiente,
-    `${sesion.usuario} ${existente ? 'actualizó' : 'creó'} la guía "${d.pregunta}"`,
+  return guardarYRefrescar(() =>
+    guardarPreguntas(
+      siguiente,
+      `${sesion.usuario} ${existente ? 'actualizó' : 'creó'} la guía "${d.pregunta}"`,
+      version,
+    ),
   );
-
-  revalidatePath('/guias');
-  revalidatePath('/edit/panel/guias');
-  return { ok: true, id: d.id };
 }
 
 /**
@@ -124,37 +120,22 @@ export async function guardarGuia(
  * algo es lo que hace que alguien no vuelva a abrir el panel. Treinta días
  * de red de seguridad convierten una acción que da miedo en una reversible.
  */
-export async function borrarGuia(id: string): Promise<{ ok: boolean }> {
+export async function borrarGuia(id: string): Promise<Resultado> {
   const sesion = await exigirPanel();
-  const todas = await crudo.preguntas();
-  const ahora = new Date().toISOString();
-
-  await guardarPreguntas(
-    todas.map((p) =>
-      p.id === id
-        ? { ...p, eliminadoEn: ahora, actualizadoPor: sesion.usuario }
-        : p,
-    ),
-    `${sesion.usuario} envió una guía a la papelera`,
-  );
-  revalidatePath('/guias');
-  revalidatePath('/edit/panel/guias');
-  return { ok: true };
-}
-
-export async function restaurarGuia(id: string): Promise<{ ok: boolean }> {
-  const sesion = await exigirPanel();
-  const todas = await crudo.preguntas();
-  await guardarPreguntas(
-    todas.map((p) => (p.id === id ? { ...p, eliminadoEn: null } : p)),
-    `${sesion.usuario} recuperó una guía de la papelera`,
-  );
-  revalidatePath('/guias');
-  revalidatePath('/edit/panel/papelera');
-  return { ok: true };
-}
-
-export async function nuevoId(): Promise<string> {
-  await exigirPanel();
-  return randomUUID();
+  return guardarYRefrescar(async () => {
+    const { datos, version } = await crudo.preguntas();
+    await guardarPreguntas(
+      datos.map((p) =>
+        p.id === id
+          ? {
+              ...p,
+              eliminadoEn: new Date().toISOString(),
+              actualizadoPor: sesion.usuario,
+            }
+          : p,
+      ),
+      `${sesion.usuario} envió una guía a la papelera`,
+      version,
+    );
+  });
 }

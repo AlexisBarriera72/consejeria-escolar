@@ -65,7 +65,7 @@ export function FormularioAcceso() {
         autoFocus
         value={clave}
         onChange={(e) => setClave(e.target.value)}
-        className="border-borde focus:border-azul-700 mt-2 w-full rounded-xl border-2 bg-white px-4 py-3.5 text-[17px]"
+        className="border-borde focus:border-azul-700 bg-crema mt-2 w-full rounded-xl border-2 px-4 py-3.5 text-[17px]"
       />
 
       <p className="mt-5">

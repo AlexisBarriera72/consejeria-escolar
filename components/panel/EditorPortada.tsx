@@ -114,7 +114,10 @@ export function EditorPortada({
   function guardar() {
     setError(null);
     empezar(async () => {
-      const r = await guardarPortadaAccion(portada);
+      const r = await guardarPortadaAccion(portada).catch(() => ({
+        ok: false as const,
+        error: 'No hubo respuesta. Revisa tu conexión y prueba otra vez.',
+      }));
       if (r.ok) setGuardado(true);
       else setError(r.error);
     });

@@ -1,9 +1,9 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { exigirPanel } from '@/lib/guardia';
 import { crudo, guardarAviso } from '@/lib/contenido';
+import { guardarYRefrescar, type Resultado } from '@/lib/guardado';
 import type { Aviso } from '@/lib/tipos';
 
 /**
@@ -21,7 +21,7 @@ const AvisoEntrada = z.object({
   nivel: z.enum(['info', 'urgente']),
 });
 
-export async function guardarAvisoAccion(datos: FormData) {
+export async function guardarAvisoAccion(datos: FormData): Promise<Resultado> {
   const sesion = await exigirPanel();
 
   const entrada = AvisoEntrada.safeParse({
@@ -40,17 +40,17 @@ export async function guardarAvisoAccion(datos: FormData) {
     return { ok: false, error: 'Escribe el mensaje antes de activarlo.' };
   }
 
-  const anterior = await crudo.aviso();
-  const nuevo: Aviso = {
-    ...anterior,
-    ...entrada.data,
-    actualizadoEn: new Date().toISOString(),
-  };
-
-  await guardarAviso(
-    nuevo,
-    `${sesion.usuario} ${entrada.data.activo ? 'activó' : 'desactivó'} el aviso`,
-  );
-  revalidatePath('/', 'layout');
-  return { ok: true };
+  return guardarYRefrescar(async () => {
+    const { datos: anterior, version } = await crudo.aviso();
+    const nuevo: Aviso = {
+      ...anterior,
+      ...entrada.data,
+      actualizadoEn: new Date().toISOString(),
+    };
+    await guardarAviso(
+      nuevo,
+      `${sesion.usuario} ${entrada.data.activo ? 'activó' : 'desactivó'} el aviso`,
+      version,
+    );
+  });
 }

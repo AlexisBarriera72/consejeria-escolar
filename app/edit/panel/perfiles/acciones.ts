@@ -1,9 +1,10 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { exigirPanel } from '@/lib/guardia';
 import { crudo, guardarPerfiles } from '@/lib/contenido';
+import { guardarYRefrescar, type Resultado } from '@/lib/guardado';
+import { sanear } from '@/lib/sanear';
 import type { Perfil } from '@/lib/tipos';
 import { colorLegible } from '@/lib/color';
 
@@ -40,7 +41,7 @@ const Entrada = z.object({
     }),
   estadoDelDia: z.string().trim().max(120).nullable(),
   frase: z.string().trim().max(300).nullable(),
-  bio: z.string().max(20_000),
+  bio: z.string().max(20_000).transform(sanear),
   credenciales: z
     .array(
       z.object({
@@ -61,8 +62,6 @@ const Entrada = z.object({
   publicar: z.boolean(),
 });
 
-export type Resultado = { ok: true } | { ok: false; error: string };
-
 export async function guardarPerfil(
   entrada: z.input<typeof Entrada>,
 ): Promise<Resultado> {
@@ -76,7 +75,7 @@ export async function guardarPerfil(
   }
   const d = datos.data;
 
-  const todos = await crudo.perfiles();
+  const { datos: todos, version } = await crudo.perfiles();
   if (todos.some((p) => p.slug === d.slug && p.id !== d.id)) {
     return { ok: false, error: 'Ya hay otro perfil con esa dirección.' };
   }
@@ -108,28 +107,27 @@ export async function guardarPerfil(
     orden: existente?.orden ?? todos.length + 1,
   };
 
-  await guardarPerfiles(
-    existente
-      ? todos.map((p) => (p.id === d.id ? guardado : p))
-      : [...todos, guardado],
-    `${sesion.usuario} ${existente ? 'actualizó' : 'creó'} el perfil de ${d.nombre}`,
+  return guardarYRefrescar(() =>
+    guardarPerfiles(
+      existente
+        ? todos.map((p) => (p.id === d.id ? guardado : p))
+        : [...todos, guardado],
+      `${sesion.usuario} ${existente ? 'actualizó' : 'creó'} el perfil de ${d.nombre}`,
+      version,
+    ),
   );
-
-  revalidatePath('/consejered');
-  revalidatePath('/edit/panel/perfiles');
-  return { ok: true };
 }
 
-export async function borrarPerfil(id: string): Promise<{ ok: boolean }> {
+export async function borrarPerfil(id: string): Promise<Resultado> {
   const sesion = await exigirPanel();
-  const todos = await crudo.perfiles();
-  await guardarPerfiles(
-    todos.map((p) =>
-      p.id === id ? { ...p, eliminadoEn: new Date().toISOString() } : p,
-    ),
-    `${sesion.usuario} envió un perfil a la papelera`,
-  );
-  revalidatePath('/consejered');
-  revalidatePath('/edit/panel/perfiles');
-  return { ok: true };
+  return guardarYRefrescar(async () => {
+    const { datos, version } = await crudo.perfiles();
+    await guardarPerfiles(
+      datos.map((p) =>
+        p.id === id ? { ...p, eliminadoEn: new Date().toISOString() } : p,
+      ),
+      `${sesion.usuario} envió un perfil a la papelera`,
+      version,
+    );
+  });
 }

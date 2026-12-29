@@ -23,6 +23,10 @@ export const fuenteLocal: FuenteContenido = {
     return JSON.parse(crudo) as T;
   },
 
+  async leerFresco<T>(archivo: NombreArchivo) {
+    return { datos: await this.leer<T>(archivo), version: undefined };
+  },
+
   async escribir<T>(archivo: NombreArchivo, datos: T): Promise<void> {
     await writeFile(
       join(CARPETA, `${archivo}.json`),
@@ -39,5 +43,13 @@ export const archivosLocal: FuenteArchivos = {
     await mkdir(SUBIDAS, { recursive: true });
     await writeFile(join(SUBIDAS, ruta), bytes);
     return `/subidas/${ruta}`;
+  },
+
+  async bajar(ruta) {
+    try {
+      return new Uint8Array(await readFile(join(SUBIDAS, ruta)));
+    } catch {
+      return null;
+    }
   },
 };

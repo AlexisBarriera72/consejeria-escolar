@@ -86,7 +86,7 @@ export function RuedaColor({
           style={{ backgroundColor: valor }}
         />
         <span
-          className="border-tinta pointer-events-none absolute h-5 w-5 rounded-full border-2 bg-white shadow"
+          className="border-tinta bg-crema pointer-events-none absolute h-5 w-5 rounded-full border-2 shadow"
           style={{
             left: `calc(50% + ${Math.cos(rad) * radio}% - 0.625rem)`,
             top: `calc(50% + ${Math.sin(rad) * radio}% - 0.625rem)`,

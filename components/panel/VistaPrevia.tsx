@@ -40,7 +40,7 @@ export function VistaPrevia({ children }: { children: React.ReactNode }) {
               className={`px-3 py-1.5 text-sm font-medium ${
                 movil === esMovil
                   ? 'bg-azul-700 text-white'
-                  : 'text-tinta bg-white'
+                  : 'text-tinta bg-crema'
               }`}
             >
               {texto}
@@ -49,7 +49,7 @@ export function VistaPrevia({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      <div className="border-borde mt-3 overflow-hidden rounded-2xl border-2 bg-white">
+      <div className="border-borde bg-crema mt-3 overflow-hidden rounded-2xl border-2">
         <div
           className={`mx-auto transition-all ${movil ? 'max-w-[390px]' : 'max-w-full'}`}
         >

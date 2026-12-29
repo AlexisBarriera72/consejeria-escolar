@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useGuardado } from '@/hooks/use-guardado';
+import { TextoRico } from '@/components/TextoRico';
+import { BarraGuardado } from './BarraGuardado';
 import { EditorTexto } from './EditorTexto';
 import { VistaPrevia } from './VistaPrevia';
 import { FotoPerfil } from '@/components/FotoPerfil';
@@ -45,11 +47,6 @@ export function EditorPerfil({
   otros: Perfil[];
   esNuevo: boolean;
 }) {
-  const router = useRouter();
-  const [pendiente, empezar] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
-
   const [nombre, setNombre] = useState(inicial.nombre);
   const [puesto, setPuesto] = useState(inicial.puesto);
   const [escuela, setEscuela] = useState(inicial.escuela);
@@ -85,36 +82,32 @@ export function EditorPerfil({
       .filter(Boolean),
   };
 
-  function guardar(publicar: boolean) {
-    setError(null);
-    empezar(async () => {
-      const r = await guardarPerfil({
-        id: inicial.id,
-        nombre,
-        puesto,
-        escuela,
-        slug: direccion,
-        acento,
-        estadoDelDia: estadoDelDia || null,
-        frase: frase || null,
-        bio,
-        credenciales,
-        trabajaEn: vista.trabajaEn,
-        trabajaCon,
-        contacto: {
-          email: email || null,
-          extension: extension || null,
-          oficina: oficina || null,
-          horario: horario || null,
-        },
-        publicar,
-      });
-      if (r.ok) {
-        setOk(publicar ? 'Publicado.' : 'Borrador guardado.');
-        router.refresh();
-      } else setError(r.error);
-    });
-  }
+  const contenido = {
+    id: inicial.id,
+    nombre,
+    puesto,
+    escuela,
+    slug: direccion,
+    acento,
+    estadoDelDia: estadoDelDia || null,
+    frase: frase || null,
+    bio,
+    credenciales,
+    trabajaEn: vista.trabajaEn,
+    trabajaCon,
+    contacto: {
+      email: email || null,
+      extension: extension || null,
+      oficina: oficina || null,
+      horario: horario || null,
+    },
+  };
+  const estado = useGuardado(JSON.stringify(contenido));
+  const guardar = (publicar: boolean) =>
+    estado.guardar(
+      () => guardarPerfil({ ...contenido, publicar }),
+      publicar ? 'Publicado. Ya se ve en el sitio.' : 'Borrador guardado.',
+    );
 
   const campo =
     'border-borde focus:border-azul-700 mt-2 w-full rounded-xl border-2 px-4 py-3';
@@ -235,7 +228,7 @@ export function EditorPerfil({
             {credenciales.map((c, i) => (
               <div
                 key={i}
-                className="border-borde rounded-xl border bg-white p-3"
+                className="border-borde bg-crema rounded-xl border p-3"
               >
                 <input
                   value={c.titulo}
@@ -247,7 +240,7 @@ export function EditorPerfil({
                     )
                   }
                   placeholder="M.A. en Consejería"
-                  className="border-borde w-full rounded-lg border px-3 py-2"
+                  className="bg-crema border-borde w-full rounded-lg border px-3 py-2"
                 />
                 <div className="mt-2 flex gap-2">
                   <input
@@ -260,7 +253,7 @@ export function EditorPerfil({
                       )
                     }
                     placeholder="Universidad"
-                    className="border-borde min-w-0 flex-1 rounded-lg border px-3 py-2"
+                    className="bg-crema border-borde min-w-0 flex-1 rounded-lg border px-3 py-2"
                   />
                   <input
                     value={c.anio ?? ''}
@@ -275,7 +268,7 @@ export function EditorPerfil({
                     }
                     placeholder="Año"
                     inputMode="numeric"
-                    className="border-borde w-24 rounded-lg border px-3 py-2"
+                    className="bg-crema border-borde w-24 rounded-lg border px-3 py-2"
                   />
                 </div>
                 <button
@@ -332,7 +325,7 @@ export function EditorPerfil({
                   className={`cursor-pointer rounded-full border-2 px-3.5 py-1.5 text-sm ${
                     marcado
                       ? 'border-azul-700 bg-azul-700 text-white'
-                      : 'border-borde text-tinta bg-white'
+                      : 'border-borde text-tinta bg-crema'
                   }`}
                 >
                   <input
@@ -352,7 +345,7 @@ export function EditorPerfil({
           </div>
         </fieldset>
 
-        <details className="border-borde rounded-xl border bg-white px-4 py-3">
+        <details className="border-borde bg-crema rounded-xl border px-4 py-3">
           <summary className="text-gris cursor-pointer text-sm">
             Dirección de la página (avanzado)
           </summary>
@@ -362,14 +355,14 @@ export function EditorPerfil({
               setTocoDireccion(true);
               setDireccion(aDireccion(e.target.value));
             }}
-            className="border-borde mt-3 w-full rounded-lg border px-3 py-2 font-mono text-sm"
+            className="bg-crema border-borde mt-3 w-full rounded-lg border px-3 py-2 font-mono text-sm"
           />
           <p className="text-gris mt-2 text-xs">
             /consejered/{direccion || '…'}
           </p>
         </details>
 
-        <div className="border-borde rounded-xl border bg-white p-4">
+        <div className="border-borde bg-crema rounded-xl border p-4">
           <p className="text-tinta font-semibold">Cómo encontrarte</p>
           <label htmlFor="oficina" className="text-gris mt-3 block text-sm">
             ¿Dónde estás? Mejor una referencia que un número de salón.
@@ -447,10 +440,7 @@ export function EditorPerfil({
               {vista.frase}
             </blockquote>
           ) : null}
-          <div
-            className="text-tinta mt-4 space-y-3 [&_li]:ml-5 [&_ul]:list-disc"
-            dangerouslySetInnerHTML={{ __html: bio }}
-          />
+          <TextoRico html={bio} className="text-tinta mt-4" />
           {vista.credenciales.length > 0 ? (
             <ul className="mt-4 space-y-1.5 text-sm">
               {vista.credenciales.map((c, i) => (
@@ -478,33 +468,11 @@ export function EditorPerfil({
         </div>
       </VistaPrevia>
 
-      <div className="border-borde bg-papel sticky bottom-0 z-10 -mx-5 mt-2 flex flex-wrap items-center justify-between gap-4 border-t px-5 py-4 lg:col-span-2">
-        <p role="status" className="text-gris text-sm">
-          {error ? (
-            <span className="text-rosa-700 font-medium">{error}</span>
-          ) : (
-            (ok ?? 'Nada se ve en el sitio hasta que pulses Publicar.')
-          )}
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => guardar(false)}
-            disabled={pendiente}
-            className="border-azul-700 text-azul-700 hover:bg-azul-100 rounded-xl border-2 px-5 py-2.5 font-semibold disabled:opacity-50"
-          >
-            Guardar borrador
-          </button>
-          <button
-            type="button"
-            onClick={() => guardar(true)}
-            disabled={pendiente || !nombre.trim() || !puesto.trim()}
-            className="bg-azul-700 hover:bg-azul-900 rounded-xl px-6 py-2.5 font-semibold text-white disabled:opacity-40"
-          >
-            {pendiente ? 'Guardando…' : 'Publicar'}
-          </button>
-        </div>
-      </div>
+      <BarraGuardado
+        estado={estado}
+        puedePublicar={Boolean(nombre.trim() && puesto.trim())}
+        alGuardar={guardar}
+      />
     </div>
   );
 }

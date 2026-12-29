@@ -1,6 +1,6 @@
 import { MarcoPanel } from '@/components/panel/MarcoPanel';
 import { EditorGuia } from '@/components/panel/EditorGuia';
-import { BorrarGuia } from '@/components/panel/BorrarGuia';
+import { BorrarElemento } from '@/components/panel/BorrarElemento';
 import { exigirPanel } from '@/lib/guardia';
 import { crudo, panelCategorias, panelPerfiles } from '@/lib/contenido';
 import type { Pregunta } from '@/lib/tipos';
@@ -13,7 +13,7 @@ export default async function EditarGuia({
   const sesion = await exigirPanel();
   const { id } = await params;
 
-  const [todas, categorias, perfiles] = await Promise.all([
+  const [{ datos: todas }, categorias, perfiles] = await Promise.all([
     crudo.preguntas(),
     panelCategorias(),
     panelPerfiles(),
@@ -57,7 +57,12 @@ export default async function EditarGuia({
 
       {!esNueva ? (
         <div className="border-borde mt-12 border-t pt-6">
-          <BorrarGuia id={id} titulo={inicial.pregunta} />
+          <BorrarElemento
+            id={id}
+            titulo={inicial.pregunta}
+            tipo="guía"
+            volverA="/edit/panel/guias"
+          />
         </div>
       ) : null}
     </MarcoPanel>

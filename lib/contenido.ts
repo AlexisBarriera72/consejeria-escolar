@@ -10,6 +10,8 @@ import type {
 } from './tipos';
 import { conRelacionesMutuas } from './mutuos';
 import { fuente } from './fuente';
+import type { Fresco } from './fuente/tipos';
+import { sanear } from './sanear';
 
 /**
  * La única puerta al contenido.
@@ -24,10 +26,28 @@ import { fuente } from './fuente';
  * releería la lista de perfiles doce veces.
  */
 
+// El HTML se sanea al leer además de al guardar: el repositorio también se
+// puede editar a mano, y entonces no pasa por el panel. Ver lib/sanear.ts.
+const preguntaLimpia = (p: Pregunta): Pregunta => ({
+  ...p,
+  respuesta: sanear(p.respuesta),
+});
+const anuncioLimpio = (a: Anuncio): Anuncio => ({
+  ...a,
+  cuerpo: sanear(a.cuerpo),
+});
+const perfilLimpio = (p: Perfil): Perfil => ({ ...p, bio: sanear(p.bio) });
+
 const leerCategorias = cache(() => fuente.leer<Categoria[]>('categorias'));
-const leerPreguntas = cache(() => fuente.leer<Pregunta[]>('preguntas'));
-const leerNoticias = cache(() => fuente.leer<Anuncio[]>('noticias'));
-const leerPerfiles = cache(() => fuente.leer<Perfil[]>('perfiles'));
+const leerPreguntas = cache(async () =>
+  (await fuente.leer<Pregunta[]>('preguntas')).map(preguntaLimpia),
+);
+const leerNoticias = cache(async () =>
+  (await fuente.leer<Anuncio[]>('noticias')).map(anuncioLimpio),
+);
+const leerPerfiles = cache(async () =>
+  (await fuente.leer<Perfil[]>('perfiles')).map(perfilLimpio),
+);
 const leerAviso = cache(() => fuente.leer<Aviso>('aviso'));
 const leerPortada = cache(() => fuente.leer<Portada>('portada'));
 
@@ -84,10 +104,14 @@ export async function obtenerGuias(): Promise<
 
 // ── Noticias ───────────────────────────────────────────────────────────────
 
-function estaVigente(a: Anuncio, ahora: Date): boolean {
-  if (new Date(a.publicarEn) > ahora) return false; // programado a futuro
-  if (a.expiraEn && new Date(a.expiraEn) < ahora) return false; // ya venció
-  return true;
+/** Ya llegó su fecha. Lo programado a futuro no se enseña en NINGÚN sitio
+ *  público, ni en el archivo ni por su dirección directa. */
+function yaSalio(a: Anuncio, ahora: Date): boolean {
+  return new Date(a.publicarEn) <= ahora;
+}
+
+export function estaVencido(a: Anuncio, ahora = new Date()): boolean {
+  return a.expiraEn !== null && new Date(a.expiraEn) < ahora;
 }
 
 export async function obtenerNoticias({
@@ -96,7 +120,8 @@ export async function obtenerNoticias({
   const ahora = new Date();
   return (await leerNoticias())
     .filter(esVisible)
-    .filter((a) => incluirVencidas || estaVigente(a, ahora))
+    .filter((a) => yaSalio(a, ahora))
+    .filter((a) => incluirVencidas || !estaVencido(a, ahora))
     .sort(
       (a, b) =>
         new Date(b.publicarEn).getTime() - new Date(a.publicarEn).getTime(),
@@ -104,10 +129,8 @@ export async function obtenerNoticias({
 }
 
 export async function obtenerNoticia(slug: string): Promise<Anuncio | null> {
-  return (
-    (await leerNoticias()).filter(esVisible).find((a) => a.slug === slug) ??
-    null
-  );
+  const todas = await obtenerNoticias({ incluirVencidas: true });
+  return todas.find((a) => a.slug === slug) ?? null;
 }
 
 export async function obtenerDestacada(): Promise<Anuncio | null> {
@@ -188,23 +211,45 @@ export async function panelPapelera(): Promise<{
 // Siempre la lista COMPLETA, incluidos borradores y papelera: se sobrescribe
 // el archivo entero. Guardar solo lo visible borraría todo lo demás.
 
-export async function guardarPreguntas(datos: Pregunta[], mensaje: string) {
-  await fuente.escribir('preguntas', datos, mensaje);
+// La `version` es la que devolvió `crudo.*()` al leer: es lo que impide pisar
+// lo que otra persona guardó mientras tanto.
+
+type Version = string | undefined;
+
+export async function guardarPreguntas(
+  datos: Pregunta[],
+  mensaje: string,
+  version: Version,
+) {
+  await fuente.escribir('preguntas', datos, mensaje, version);
 }
-export async function guardarNoticias(datos: Anuncio[], mensaje: string) {
-  await fuente.escribir('noticias', datos, mensaje);
+export async function guardarNoticias(
+  datos: Anuncio[],
+  mensaje: string,
+  version: Version,
+) {
+  await fuente.escribir('noticias', datos, mensaje, version);
 }
-export async function guardarPerfiles(datos: Perfil[], mensaje: string) {
-  await fuente.escribir('perfiles', datos, mensaje);
+export async function guardarPerfiles(
+  datos: Perfil[],
+  mensaje: string,
+  version: Version,
+) {
+  await fuente.escribir('perfiles', datos, mensaje, version);
 }
-export async function guardarCategorias(datos: Categoria[], mensaje: string) {
-  await fuente.escribir('categorias', datos, mensaje);
+export async function guardarAviso(
+  datos: Aviso,
+  mensaje: string,
+  version: Version,
+) {
+  await fuente.escribir('aviso', datos, mensaje, version);
 }
-export async function guardarAviso(datos: Aviso, mensaje: string) {
-  await fuente.escribir('aviso', datos, mensaje);
-}
-export async function guardarPortada(datos: Portada, mensaje: string) {
-  await fuente.escribir('portada', datos, mensaje);
+export async function guardarPortada(
+  datos: Portada,
+  mensaje: string,
+  version: Version,
+) {
+  await fuente.escribir('portada', datos, mensaje, version);
 }
 
 /**
@@ -216,15 +261,24 @@ export async function obtenerPortada(): Promise<Portada> {
   return leerPortada();
 }
 
-/** Listas crudas, sin filtrar, para leer-modificar-escribir. */
+/** Cada archivo entero y recién leído, con su versión, para el ciclo de
+ *  leer-modificar-escribir. NUNCA sale de la caché: editar sobre una copia
+ *  vieja es borrar lo que se guardó después. */
 export const crudo = {
-  preguntas: () => leerPreguntas(),
-  noticias: () => leerNoticias(),
-  perfiles: () => leerPerfiles(),
-  categorias: () => leerCategorias(),
-  aviso: () => leerAviso(),
-  portada: () => leerPortada(),
+  preguntas: () => frescos('preguntas', preguntaLimpia),
+  noticias: () => frescos('noticias', anuncioLimpio),
+  perfiles: () => frescos('perfiles', perfilLimpio),
+  aviso: () => fuente.leerFresco<Aviso>('aviso'),
+  portada: () => fuente.leerFresco<Portada>('portada'),
 };
+
+async function frescos<T>(
+  archivo: 'preguntas' | 'noticias' | 'perfiles',
+  limpiar: (x: T) => T,
+): Promise<Fresco<T[]>> {
+  const { datos, version } = await fuente.leerFresco<T[]>(archivo);
+  return { datos: datos.map(limpiar), version };
+}
 
 /**
  * Cuántos anuncios vencen dentro de `dias`.

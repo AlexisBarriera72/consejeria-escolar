@@ -40,7 +40,7 @@ export default async function ListaNoticias() {
               <li key={a.id}>
                 <Link
                   href={`/edit/panel/noticias/${a.id}`}
-                  className="border-borde hover:border-azul-500 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white px-4 py-3"
+                  className="border-borde hover:border-azul-500 bg-crema flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
                 >
                   <span className="min-w-0">
                     <span className="text-tinta block font-medium">

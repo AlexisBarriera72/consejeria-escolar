@@ -12,7 +12,7 @@ export default async function EditarPerfil({
 }) {
   const sesion = await exigirPanel();
   const { id } = await params;
-  const todos = await crudo.perfiles();
+  const { datos: todos } = await crudo.perfiles();
   const existente = todos.find((p) => p.id === id) ?? null;
 
   const inicial: Perfil = existente ?? {
