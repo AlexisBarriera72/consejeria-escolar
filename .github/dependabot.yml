@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # Una sola propuesta al mes con todo junto. Los avisos de seguridad llegan
+  # aparte y en el momento, si están activados en la configuración del repo.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      menores:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
