@@ -15,8 +15,8 @@ export default function manifest(): MetadataRoute.Manifest {
       'Guías, noticias y contactos de la oficina de consejería escolar.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#fbfaf7',
-    theme_color: '#4378c6',
+    background_color: '#f5eedf',
+    theme_color: '#fffdf7',
     lang: 'es',
     dir: 'ltr',
     categories: ['education'],
@@ -26,6 +26,16 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: 'any',
         type: 'image/svg+xml',
         purpose: 'any',
+      },
+      { src: '/icono-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icono-512.png', sizes: '512x512', type: 'image/png' },
+      {
+        // Android recorta el icono con la forma que quiera cada marca: este
+        // llega hasta el borde y deja el dibujo en el centro.
+        src: '/icono-recortable.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
       },
     ],
   };

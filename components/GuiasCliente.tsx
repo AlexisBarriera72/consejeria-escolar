@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import type { Categoria } from '@/lib/tipos';
 import { coincide, soloTexto } from '@/lib/busqueda';
@@ -13,8 +13,30 @@ export type SeccionGuia = {
   preguntas: PreguntaConGente[];
 };
 
+/**
+ * La búsqueda que trae la dirección: /guias?q=becas. Llega desde el buscador
+ * de la portada, y sirve también para mandar una búsqueda por WhatsApp.
+ *
+ * Es un almacén externo y no `useSearchParams`: con esa función Next deja de
+ * incluir las guías en el HTML, y se leen sin JavaScript a propósito.
+ */
+const consultaDeLaDireccion = () =>
+  new URLSearchParams(window.location.search).get('q') ?? '';
+
+function suscribirDireccion(avisar: () => void) {
+  window.addEventListener('popstate', avisar);
+  return () => window.removeEventListener('popstate', avisar);
+}
+
 export function GuiasCliente({ secciones }: { secciones: SeccionGuia[] }) {
-  const [consulta, setConsulta] = useState('');
+  const inicial = useSyncExternalStore(
+    suscribirDireccion,
+    consultaDeLaDireccion,
+    () => '',
+  );
+  // null = nadie ha tocado el campo todavía: manda la dirección.
+  const [escrita, setConsulta] = useState<string | null>(null);
+  const consulta = escrita ?? inicial;
   // La primera categoría abierta y las demás cerradas: quien llega ve la
   // forma completa del archivador sin tener que bajar por doce preguntas.
   const [abiertas, setAbiertas] = useState<string[]>(
@@ -126,7 +148,7 @@ export function GuiasCliente({ secciones }: { secciones: SeccionGuia[] }) {
             key={s.categoria.id}
             open={buscando || abiertas.includes(s.categoria.id)}
             onToggle={(e) => sincronizar(s.categoria.id, e.currentTarget.open)}
-            className="revelar group group/cat border-tinta overflow-hidden rounded-[1.25rem] border-2"
+            className="revelar group/cat border-tinta overflow-hidden rounded-[1.25rem] border-2"
           >
             {/* La pestaña de carpeta ES el tirador. Un <details> nativo da
                 gratis el teclado, la semántica de expandible y — lo que más
@@ -134,7 +156,7 @@ export function GuiasCliente({ secciones }: { secciones: SeccionGuia[] }) {
                 sincroniza con `onToggle` en el <details> y NO con un onClick
                 en el <summary>: ver el comentario de `sincronizar`. */}
             <summary
-              className={`text-tinta border-tinta relative flex cursor-pointer items-center justify-between gap-4 overflow-hidden border-b-2 px-5 py-4 ${BANDA_ACENTO[s.categoria.acento]}`}
+              className={`group text-tinta border-tinta relative flex cursor-pointer items-center justify-between gap-4 overflow-hidden border-b-2 px-5 py-4 ${BANDA_ACENTO[s.categoria.acento]}`}
             >
               {/* La flor, apagada, como la marca de agua de una carpeta. */}
               <Sello
@@ -200,13 +222,13 @@ function FilaPregunta({
     <details
       key={abierta ? 'abierta' : 'cerrada'}
       open={abierta}
-      className="border-tinta/60 group bg-crema overflow-hidden rounded-xl border-2"
+      className="border-tinta/60 group/preg bg-crema overflow-hidden rounded-xl border-2"
     >
       <summary className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 font-medium transition-colors hover:bg-white">
         <span className="text-tinta">{pregunta.pregunta}</span>
         <span
           aria-hidden
-          className="border-tinta/60 text-tinta flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-base leading-none transition-transform group-open:rotate-45"
+          className="border-tinta/60 text-tinta flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-base leading-none transition-transform group-open/preg:rotate-45"
         >
           +
         </span>

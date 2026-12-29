@@ -1,5 +1,5 @@
 import { SelloMini } from './Sello';
-import { TrazoMarcador } from './Ilustraciones';
+import { esCierre, Titular } from './Titular';
 
 /**
  * La cabecera editorial que comparten las páginas de sección.
@@ -36,15 +36,6 @@ const TRAZO: Record<AcentoTitular, string> = {
   'text-azul-700': 'text-ambar',
 };
 
-/**
- * Une el titular con lo que va detrás sin dejar un hueco antes de la
- * puntuación. Sin esto salía «en la escuela .», con el punto separado.
- */
-function cola(despues?: string): string {
-  if (!despues) return '';
-  return /^[.,;:!?…]/.test(despues) ? despues : ` ${despues}`;
-}
-
 export function EncabezadoSeccion({
   cejilla,
   antes,
@@ -62,7 +53,7 @@ export function EncabezadoSeccion({
   lede?: string;
 }) {
   return (
-    <header className="pb-12 text-center">
+    <header className="pb-8 text-center sm:pb-12">
       {/* La cejilla en una chapa de papel, igual que en la portada: se lee
           como etiqueta pegada y el texto pequeño se mide contra `crema` en
           vez de contra la malla de color del fondo. */}
@@ -74,16 +65,14 @@ export function EncabezadoSeccion({
       {/* El titular manda: grande de verdad, y la entradilla por debajo del
           tamaño del cuerpo para que no le compita. Antes iban casi igual de
           grandes y el conjunto no tenía jerarquía. */}
-      <h1 className="font-titulo text-tinta mx-auto mt-6 max-w-4xl text-[3.6rem] leading-[0.88] font-bold tracking-[-0.045em] text-balance sm:text-[5rem] lg:text-[6.25rem]">
-        {antes}{' '}
-        <span className="relative inline-block">
-          <TrazoMarcador
-            className={`pintar-trazo pointer-events-none absolute top-[16%] -left-[4%] h-[78%] w-[108%] ${TRAZO[color]}`}
-          />
-          <em className="text-tinta relative italic">{acento}</em>
-        </span>
-        {cola(despues)}
-      </h1>
+      <Titular
+        className="mx-auto max-w-4xl"
+        antes={antes}
+        acento={acento}
+        trazo={TRAZO[color]}
+        cierre={despues && esCierre(despues) ? despues : undefined}
+        despues={despues && !esCierre(despues) ? ` ${despues}` : undefined}
+      />
 
       {lede ? (
         <p className="text-tinta/85 mx-auto mt-6 max-w-lg text-[1.05rem] leading-relaxed text-pretty">

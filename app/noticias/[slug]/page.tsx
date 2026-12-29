@@ -4,13 +4,17 @@ import { notFound } from 'next/navigation';
 import { PlantillaAnuncio } from '@/components/plantillas/Plantillas';
 import { BotonCompartir } from '@/components/BotonCompartir';
 import { BotonImprimir } from '@/components/BotonImprimir';
+import { CHAPA } from '@/components/ui/Tarjeta';
 import { soloTexto } from '@/lib/busqueda';
 import {
+  estaVencido,
   obtenerNoticia,
   obtenerNoticias,
   obtenerPerfilesPorId,
+  obtenerPortada,
 } from '@/lib/contenido';
 import { fechaLarga } from '@/lib/fechas';
+import { NOMBRE_SITIO } from '@/lib/sitio';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -29,6 +33,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: anuncio.titulo,
     description: anuncio.bajada ?? soloTexto(anuncio.cuerpo).slice(0, 155),
+    // Con foto propia, esa es la que sale en WhatsApp. `openGraph` se
+    // sustituye entero, por eso se repiten los campos del layout.
+    ...(anuncio.imagen && {
+      openGraph: {
+        type: 'article',
+        locale: 'es_PR',
+        siteName: NOMBRE_SITIO,
+        images: [
+          {
+            url: anuncio.imagen.url,
+            width: anuncio.imagen.ancho,
+            height: anuncio.imagen.alto,
+            alt: anuncio.imagen.alt,
+          },
+        ],
+      },
+    }),
   };
 }
 
@@ -37,12 +58,10 @@ export default async function PaginaAnuncio({ params }: Props) {
   const anuncio = await obtenerNoticia(slug);
   if (!anuncio) notFound();
 
-  const autor = anuncio.autorPerfilId
-    ? ((await obtenerPerfilesPorId([anuncio.autorPerfilId]))[0] ?? null)
-    : null;
-
-  const vencido =
-    anuncio.expiraEn !== null && new Date(anuncio.expiraEn) < new Date();
+  const [[autor], portada] = await Promise.all([
+    obtenerPerfilesPorId(anuncio.autorPerfilId ? [anuncio.autorPerfilId] : []),
+    obtenerPortada(),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12">
@@ -53,7 +72,7 @@ export default async function PaginaAnuncio({ params }: Props) {
         ← Todas las noticias
       </Link>
 
-      {vencido ? (
+      {estaVencido(anuncio) ? (
         <p className="bg-ambar text-tinta mt-5 rounded-xl px-4 py-3 text-sm">
           Este anuncio ya pasó. Lo dejamos disponible por si alguien guardó el
           enlace.
@@ -63,7 +82,8 @@ export default async function PaginaAnuncio({ params }: Props) {
       <div className="mt-6">
         <PlantillaAnuncio
           anuncio={anuncio}
-          autor={autor}
+          autor={autor ?? null}
+          escuela={portada.escuela}
           fecha={fechaLarga(anuncio.publicarEn)}
         />
       </div>
@@ -71,10 +91,7 @@ export default async function PaginaAnuncio({ params }: Props) {
       <div className="border-tinta/60 not-print mt-8 flex flex-wrap gap-3 border-t pt-6">
         <BotonCompartir titulo={anuncio.titulo} />
         <BotonImprimir />
-        <Link
-          href="/noticias/archivo"
-          className="border-tinta/60 hover:border-azul-500 rounded-full border px-4 py-1.5 text-sm"
-        >
+        <Link href="/noticias/archivo" className={CHAPA}>
           Ediciones anteriores
         </Link>
       </div>

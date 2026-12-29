@@ -1,5 +1,7 @@
 'use client';
 
+import { CHAPA } from './ui/Tarjeta';
+
 import { useCallback } from 'react';
 
 /**
@@ -37,11 +39,7 @@ export function BotonCompartir({ titulo }: { titulo: string }) {
   }, [titulo]);
 
   return (
-    <button
-      type="button"
-      onClick={compartir}
-      className="border-tinta/60 hover:border-azul-500 not-print rounded-full border px-4 py-1.5 text-sm"
-    >
+    <button type="button" onClick={compartir} className={`not-print ${CHAPA}`}>
       <span aria-hidden>↗</span> Compartir
     </button>
   );

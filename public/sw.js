@@ -17,7 +17,7 @@
  *    debe pasar por el servidor, que es quien comprueba la sesión.
  */
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PAGINAS = `paginas-${VERSION}`;
 const RECURSOS = `recursos-${VERSION}`;
 const SIN_CONEXION = '/sin-conexion.html';
@@ -60,8 +60,12 @@ self.addEventListener('fetch', (evento) => {
     evento.respondWith(
       fetch(peticion)
         .then((res) => {
-          const copia = res.clone();
-          caches.open(PAGINAS).then((c) => c.put(peticion, copia));
+          // Solo lo que salió bien. Un 404 o un error de un minuto se
+          // quedaba guardado, y sin conexión salía eso en vez de la guía.
+          if (res.ok) {
+            const copia = res.clone();
+            caches.open(PAGINAS).then((c) => c.put(peticion, copia));
+          }
           return res;
         })
         .catch(async () => {
@@ -72,14 +76,19 @@ self.addEventListener('fetch', (evento) => {
     return;
   }
 
-  if (url.pathname.startsWith('/_next/') || url.pathname.startsWith('/subidas/')) {
+  if (
+    url.pathname.startsWith('/_next/') ||
+    url.pathname.startsWith('/subidas/')
+  ) {
     evento.respondWith(
       caches.match(peticion).then(
         (guardada) =>
           guardada ??
           fetch(peticion).then((res) => {
-            const copia = res.clone();
-            caches.open(RECURSOS).then((c) => c.put(peticion, copia));
+            if (res.ok) {
+              const copia = res.clone();
+              caches.open(RECURSOS).then((c) => c.put(peticion, copia));
+            }
             return res;
           }),
       ),

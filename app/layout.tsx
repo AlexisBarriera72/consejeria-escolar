@@ -7,19 +7,31 @@ import { Encabezado } from '@/components/Encabezado';
 import { PiePagina } from '@/components/PiePagina';
 import { RegistroSW } from '@/components/RegistroSW';
 import { obtenerPortada } from '@/lib/contenido';
+import { NOMBRE_SITIO, URL_SITIO } from '@/lib/sitio';
 import './globals.css';
 
+// Las páginas son archivos estáticos que se rehacen solos, como mucho, cada
+// cinco minutos. Sin esto, un anuncio con fecha de retirada no se retiraba
+// nunca y uno programado no aparecía: nada volvía a mirar el reloj.
+export const revalidate = 300;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(URL_SITIO),
   title: {
-    default: 'Consejería Escolar',
-    template: '%s · Consejería Escolar',
+    default: NOMBRE_SITIO,
+    template: `%s · ${NOMBRE_SITIO}`,
   },
+  // La tarjeta que sale al pegar un enlace en WhatsApp. El título y la
+  // descripción los hereda de cada página; la imagen es opengraph-image.png.
+  openGraph: { type: 'website', locale: 'es_PR', siteName: NOMBRE_SITIO },
+  twitter: { card: 'summary_large_image' },
   description:
     'Guías, noticias y contactos de la oficina de consejería escolar.',
 };
 
 export const viewport: Viewport = {
-  themeColor: '#4378c6',
+  // El color de la cabecera, para que la barra del navegador la continúe.
+  themeColor: '#fffdf7',
   // Sin maximumScale ni userScalable:false. Bloquear el zoom rompe el
   // criterio 1.4.4 de WCAG y es una de las formas más comunes de dejar
   // fuera a alguien con baja visión.

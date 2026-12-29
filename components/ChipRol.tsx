@@ -20,8 +20,10 @@ export function ChipRol() {
   const { rol, montado, reiniciar } = useRol();
 
   // Reserva el hueco con el ancho real del chip para que la cabecera no dé
-  // un salto al hidratar. El anterior reservaba 128 px y renderizaba 188.
-  if (!montado || !rol) return <span className="h-9 w-[9.5rem]" aria-hidden />;
+  // un salto al hidratar.
+  if (!montado || !rol) {
+    return <span className="block h-11 w-24 sm:w-[10.5rem]" aria-hidden />;
+  }
 
   const etiqueta = ROLES.find((r) => r.id === rol)?.corta ?? 'Invitado';
 
@@ -29,13 +31,19 @@ export function ChipRol() {
     <button
       type="button"
       onClick={reiniciar}
-      className="border-tinta/55 text-tinta hover:bg-tinta hidden items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors hover:text-white sm:inline-flex"
+      className="border-tinta/55 text-tinta hover:bg-tinta active:bg-azul-900 inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm transition-colors hover:text-white active:text-white"
     >
+      <span className="sr-only">Estás viendo el sitio como </span>
       <span className="font-medium">{etiqueta}</span>
-      <span aria-hidden className="opacity-60">
-        ·
+      {/* En un teléfono solo cabe la primera parte. Se puede pulsar igual:
+          antes el botón entero desaparecía ahí, y quien se equivocaba de rol
+          en la puerta no tenía cómo corregirlo. */}
+      <span className="sr-only sm:not-sr-only">
+        <span aria-hidden className="mr-2 opacity-60">
+          ·
+        </span>
+        <span className="font-semibold">Cambiar</span>
       </span>
-      <span className="font-semibold">Cambiar</span>
     </button>
   );
 }
