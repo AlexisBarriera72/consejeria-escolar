@@ -1,5 +1,10 @@
 import { revalidateTag } from 'next/cache';
-import type { FuenteArchivos, FuenteContenido, NombreArchivo } from './tipos';
+import {
+  ConflictoDeEdicion,
+  type FuenteArchivos,
+  type FuenteContenido,
+  type NombreArchivo,
+} from './tipos';
 
 /**
  * El repositorio de GitHub como base de datos (doc 09 §2).
@@ -54,23 +59,11 @@ async function pedir(url: string, token: string, init?: RequestInit) {
   });
 }
 
-/** El sha del archivo, que GitHub exige para sobrescribirlo.
- *
- *  Es un bloqueo optimista: si alguien más guardó entre que leímos y que
- *  escribimos, el sha ya no cuadra y GitHub rechaza el cambio en vez de
- *  pisar lo del otro en silencio. */
-async function shaActual(archivo: NombreArchivo): Promise<string | undefined> {
-  const { token, repo, rama } = config();
-  const res = await pedir(
-    `${API}/repos/${repo}/contents/${ruta(archivo)}?ref=${rama}`,
-    token,
-    { cache: 'no-store' },
-  );
-  if (res.status === 404) return undefined; // aún no existe
-  if (!res.ok) throw new Error(`GitHub ${res.status} al leer el sha`);
-  const cuerpo = (await res.json()) as { sha: string };
-  return cuerpo.sha;
-}
+/** La respuesta de la API de Contents, con el archivo en base64. */
+type Contenido = { content: string; sha: string };
+
+const descifrar = <T>(c: Contenido): T =>
+  JSON.parse(Buffer.from(c.content, 'base64').toString('utf8')) as T;
 
 export const fuenteGitHub: FuenteContenido = {
   nombre: 'github (contenido/*.json)',
@@ -87,18 +80,37 @@ export const fuenteGitHub: FuenteContenido = {
       },
     );
     if (!res.ok) throw new Error(`GitHub ${res.status} al leer ${archivo}`);
-    const cuerpo = (await res.json()) as { content: string };
-    const texto = Buffer.from(cuerpo.content, 'base64').toString('utf8');
-    return JSON.parse(texto) as T;
+    return descifrar<T>((await res.json()) as Contenido);
+  },
+
+  /**
+   * El contenido y su sha salen de la MISMA petición, sin caché.
+   *
+   * Antes se editaba sobre la copia en caché (hasta cinco minutos vieja) y el
+   * sha se pedía aparte justo antes de escribir. El sha siempre cuadraba
+   * —era de hacía un instante— así que GitHub aceptaba el guardado y lo que
+   * otra persona hubiera cambiado en esos minutos desaparecía sin aviso. El
+   * bloqueo solo protege si el sha es el de lo que se LEYÓ.
+   */
+  async leerFresco<T>(archivo: NombreArchivo) {
+    const { token, repo, rama } = config();
+    const res = await pedir(
+      `${API}/repos/${repo}/contents/${ruta(archivo)}?ref=${rama}`,
+      token,
+      { cache: 'no-store' },
+    );
+    if (!res.ok) throw new Error(`GitHub ${res.status} al leer ${archivo}`);
+    const cuerpo = (await res.json()) as Contenido;
+    return { datos: descifrar<T>(cuerpo), version: cuerpo.sha };
   },
 
   async escribir<T>(
     archivo: NombreArchivo,
     datos: T,
     mensaje: string,
+    version: string | undefined,
   ): Promise<void> {
     const { token, repo, rama } = config();
-    const sha = await shaActual(archivo);
 
     const res = await pedir(
       `${API}/repos/${repo}/contents/${ruta(archivo)}`,
@@ -112,17 +124,12 @@ export const fuenteGitHub: FuenteContenido = {
             'utf8',
           ).toString('base64'),
           branch: rama,
-          sha,
+          sha: version,
         }),
       },
     );
 
-    if (res.status === 409) {
-      throw new Error(
-        'Alguien más guardó este contenido hace un momento. ' +
-          'Recarga la página para no perder su cambio.',
-      );
-    }
+    if (res.status === 409) throw new ConflictoDeEdicion();
     if (!res.ok) {
       throw new Error(`GitHub ${res.status} al guardar ${archivo}`);
     }
@@ -164,5 +171,22 @@ export const archivosGitHub: FuenteArchivos = {
     });
     if (!res.ok) throw new Error(`GitHub ${res.status} al subir la foto`);
     return `/subidas/${ruta}`;
+  },
+
+  async bajar(ruta) {
+    const { token, repo, rama } = config();
+    const res = await pedir(
+      `${API}/repos/${repo}/contents/public/subidas/${ruta}?ref=${rama}`,
+      token,
+      {
+        // `raw` y no JSON: en JSON, GitHub deja vacío el contenido de los
+        // archivos de más de 1 MB.
+        headers: { Accept: 'application/vnd.github.raw+json' },
+        cache: 'no-store',
+      },
+    );
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`GitHub ${res.status} al leer la foto`);
+    return new Uint8Array(await res.arrayBuffer());
   },
 };

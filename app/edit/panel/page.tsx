@@ -15,7 +15,7 @@ const DIAS_AVISO = 14;
 export default async function PaginaPanel() {
   const sesion = await exigirPanel();
 
-  const [preguntas, noticias, perfiles, aviso, vencenPronto] =
+  const [preguntas, noticias, perfiles, { datos: aviso }, vencenPronto] =
     await Promise.all([
       panelPreguntas(),
       panelNoticias(),
@@ -61,7 +61,7 @@ export default async function PaginaPanel() {
           <Link
             key={t.href}
             href={t.href}
-            className="border-borde hover:border-azul-500 rounded-2xl border-2 bg-white p-6 transition-colors"
+            className="border-borde hover:border-azul-500 bg-crema rounded-2xl border-2 p-6 transition-colors"
           >
             <h2 className="font-titulo text-azul-900 text-xl font-bold">
               {t.titulo}
@@ -90,7 +90,7 @@ export default async function PaginaPanel() {
           hay borradores y papelera, y no los hay. */}
       <Link
         href="/edit/panel/portada"
-        className="border-azul-500 hover:bg-azul-100/40 mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border-2 border-dashed bg-white p-6 transition-colors"
+        className="border-azul-500 hover:bg-azul-100/40 bg-crema mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border-2 border-dashed p-6 transition-colors"
       >
         <div>
           <h2 className="font-titulo text-azul-900 text-xl font-bold">
@@ -111,7 +111,7 @@ export default async function PaginaPanel() {
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         <Link
           href="/edit/panel/papelera"
-          className="border-borde hover:border-azul-500 rounded-xl border bg-white px-5 py-4"
+          className="border-borde hover:border-azul-500 bg-crema rounded-xl border px-5 py-4"
         >
           <p className="text-tinta font-semibold">Papelera</p>
           <p className="text-gris mt-1 text-sm">
@@ -120,7 +120,7 @@ export default async function PaginaPanel() {
         </Link>
         <Link
           href="/edit/panel/estadisticas"
-          className="border-borde hover:border-azul-500 rounded-xl border bg-white px-5 py-4"
+          className="border-borde hover:border-azul-500 bg-crema rounded-xl border px-5 py-4"
         >
           <p className="text-tinta font-semibold">Estadísticas</p>
           <p className="text-gris mt-1 text-sm">

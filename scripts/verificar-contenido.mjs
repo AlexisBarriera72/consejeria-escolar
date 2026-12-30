@@ -19,6 +19,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { colorLegible } from '../lib/color.ts';
 
 const leer = (n) => JSON.parse(readFileSync(`contenido/${n}.json`, 'utf8'));
 
@@ -93,7 +94,11 @@ for (const p of perfiles) {
   if (!esTexto(p.nombre)) fallo(d, 'nombre vacío');
   if (!esTexto(p.slug)) fallo(d, 'slug vacío');
   if (!esTexto(p.puesto)) fallo(d, 'puesto vacío');
-  if (!ACENTOS.includes(p.acento)) fallo(d, `acento inválido: ${p.acento}`);
+  // El de una PERSONA es un color libre elegido con la rueda del panel, no uno
+  // de los ocho nombres: lo que importa es que se pueda leer encima. (El de
+  // una categoría sí es de la lista cerrada, más arriba.)
+  if (!colorLegible(p.acento))
+    fallo(d, `acento "${p.acento}": no es #rrggbb o no deja leer encima`);
   if (!Array.isArray(p.credenciales)) fallo(d, 'credenciales no es lista');
   if (p.foto && !esTexto(p.foto.alt))
     fallo(d, 'la foto no tiene descripción (alt)');

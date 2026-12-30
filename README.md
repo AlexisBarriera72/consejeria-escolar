@@ -68,9 +68,11 @@ npm run dev                  # http://localhost:3000
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` | Build de producción (falla si hay errores de tipo) |
 | `npm run lint` | ESLint |
-| `npm run verificar` | contraste + contenido + pruebas + lint + tipos + build. **Antes de cada commit.** |
+| `npm run verificar` | contraste + contenido + pruebas + fuentes + lint + tipos + build + axe. **Antes de cada commit**; GitHub lo repite en cada cambio. |
 | `npm run verificar:fuentes` | Comprueba glifo a glifo que las fuentes cubren el español |
 | `npm run verificar:busqueda` | Pruebas de la búsqueda sin tildes |
+| `npm run verificar:calendario` | Pruebas de los días libres y ocupados (zona horaria, series, citas movidas) |
+| `npm run verificar:sanear` | Pruebas del saneador de HTML |
 | `npm run verificar:a11y` | axe-core sobre cada página construida |
 | `npm run verificar:semaforo` | Pruebas del semáforo de accesibilidad |
 | `npm run semilla` | Regenera contenido/preguntas.json y noticias.json |
@@ -107,5 +109,5 @@ encadena a mano — es fácil creer que el build te cubre cuando no lo hace.
 | 12 · Panel: Guías | ✅ |
 | 13 · Panel: Noticias | ✅ |
 | 14 · Panel: Perfiles, papelera, estadísticas | ✅ |
-| 15 · Calendario y Modo Calma | ✅ |
+| 15 · Calendario (el Modo Calma se retiró) | ✅ |
 | 16 · PWA y lanzamiento | ✅ `v1.0.0` |

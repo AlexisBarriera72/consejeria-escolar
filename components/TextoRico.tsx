@@ -1,18 +1,15 @@
+import { cn } from '@/lib/utils';
+
 /**
  * Pinta el HTML guardado en el contenido (bios, respuestas, anuncios).
  *
- * ⚠ PENDIENTE PARA LA SECCIÓN 11 ⚠
- * Hoy el HTML viene de contenido/*.json, que escribimos nosotros, así que es
- * de fiar. En cuanto el panel deje que el personal escriba, deja de serlo:
- * `dangerouslySetInnerHTML` con texto de otra persona es un XSS de manual.
+ * El HTML llega ya saneado: `lib/contenido.ts` lo pasa por `lib/sanear.ts` al
+ * leerlo, y las acciones del panel al guardarlo. Aquí no se vuelve a hacer
+ * porque este componente también corre en el navegador (la vista previa de los
+ * editores) y el saneador pesa más que el resto de la página.
  *
- * Este componente existe para que ese arreglo tenga UN solo sitio donde
- * hacerse. Ninguna página debe llamar a dangerouslySetInnerHTML por su
- * cuenta — siempre a través de aquí.
- *
- * Plan: sanear en la ESCRITURA (al guardar en el panel), con una lista
- * blanca de p, strong, em, ul, ol, li, a, br — exactamente los seis botones
- * del editor (doc 04 §4) — y volver a sanear aquí al leer, por si acaso.
+ * Es el único sitio del proyecto con `dangerouslySetInnerHTML`, y tiene que
+ * seguir siéndolo: ninguna página lo llama por su cuenta.
  */
 export function TextoRico({
   html,
@@ -23,7 +20,10 @@ export function TextoRico({
 }) {
   return (
     <div
-      className={`[&_a]:text-azul-700 space-y-3 [&_a]:underline [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc ${className}`}
+      className={cn(
+        '[&_a]:text-azul-700 space-y-3 [&_a]:underline [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc',
+        className,
+      )}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

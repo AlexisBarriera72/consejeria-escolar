@@ -1,19 +1,21 @@
-import {
-  Caveat,
-  Source_Serif_4,
-  Playfair_Display,
-  Shantell_Sans,
-  Source_Sans_3,
-} from 'next/font/google';
+import localFont from 'next/font/local';
 
 /**
  * Las dos fuentes del sitio. Verificadas glifo por glifo con
  * `node scripts/verificar-fuentes.mjs` — ambas cubren á é í ó ú ü ñ Ñ ¿ ¡
  * y las mayúsculas acentuadas.
  *
- * `next/font` las descarga en tiempo de build y las sirve desde nuestro
- * propio dominio. Ninguna petición sale hacia Google cuando alguien visita
- * el sitio, así que no hay nada que rastree a los estudiantes desde aquí.
+ * Los archivos vienen de los paquetes `@fontsource-variable/*` de npm (licencia
+ * OFL-1.1) y se sirven desde nuestro propio dominio. Ninguna petición sale
+ * hacia Google: ni cuando alguien visita el sitio, ni al construirlo. Antes
+ * `next/font/google` las bajaba en cada build, y un build sin acceso a
+ * fonts.googleapis.com fallaba entero.
+ *
+ * Solo el recorte `latin`: ahí viven todas las tildes, la ñ y los signos de
+ * apertura del español (U+00A0–U+00FF). `latin-ext` es para otros idiomas.
+ *
+ * Las rutas van escritas enteras porque `next/font` las lee en el build, sin
+ * ejecutar el código: no admite una constante ni una plantilla.
  */
 
 /** Titulares.
@@ -23,17 +25,38 @@ import {
  *  superfamilia que el cuerpo (Source Sans 3), así que las dos comparten
  *  proporciones y ritmo, y aguanta pesos altos sin volverse decorativa:
  *  contundente en vez de estilizada. */
-export const fuenteTitulo = Source_Serif_4({
-  subsets: ['latin', 'latin-ext'],
+export const fuenteTitulo = localFont({
+  src: [
+    {
+      path: '../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2',
+      style: 'normal',
+      weight: '200 900',
+    },
+    {
+      path: '../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-italic.woff2',
+      style: 'italic',
+      weight: '200 900',
+    },
+  ],
   variable: '--fuente-titulo',
   display: 'swap',
-  style: ['normal', 'italic'],
 });
 
 /** Texto corrido. Aguanta bien los tamaños pequeños en pantallas baratas,
  *  que es donde va a leerse la mayor parte de este sitio. */
-export const fuenteCuerpo = Source_Sans_3({
-  subsets: ['latin', 'latin-ext'],
+export const fuenteCuerpo = localFont({
+  src: [
+    {
+      path: '../node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2',
+      style: 'normal',
+      weight: '200 900',
+    },
+    {
+      path: '../node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-italic.woff2',
+      style: 'italic',
+      weight: '200 900',
+    },
+  ],
   variable: '--fuente-cuerpo',
   display: 'swap',
 });
@@ -51,24 +74,42 @@ export const fuenteCuerpo = Source_Sans_3({
  */
 
 /** Cabecera del periódico. */
-export const fuentePeriodico = Playfair_Display({
-  subsets: ['latin', 'latin-ext'],
+export const fuentePeriodico = localFont({
+  src: [
+    {
+      path: '../node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2',
+      style: 'normal',
+      weight: '400 900',
+    },
+  ],
   variable: '--fuente-periodico',
   display: 'swap',
   preload: false,
 });
 
 /** La "notita" escrita a mano. */
-export const fuenteManuscrita = Caveat({
-  subsets: ['latin', 'latin-ext'],
+export const fuenteManuscrita = localFont({
+  src: [
+    {
+      path: '../node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2',
+      style: 'normal',
+      weight: '400 700',
+    },
+  ],
   variable: '--fuente-manuscrita',
   display: 'swap',
   preload: false,
 });
 
 /** La tiza de la pizarra. */
-export const fuenteTiza = Shantell_Sans({
-  subsets: ['latin', 'latin-ext'],
+export const fuenteTiza = localFont({
+  src: [
+    {
+      path: '../node_modules/@fontsource-variable/shantell-sans/files/shantell-sans-latin-wght-normal.woff2',
+      style: 'normal',
+      weight: '300 800',
+    },
+  ],
   variable: '--fuente-tiza',
   display: 'swap',
   preload: false,

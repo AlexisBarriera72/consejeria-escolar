@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Boton } from '@/components/ui/Boton';
 import { Tarjeta, type Acento } from '@/components/ui/Tarjeta';
+import { contraste, deHex, TINTA } from '@/lib/color';
 
 export const metadata: Metadata = {
   title: 'Guía de estilo',
@@ -10,127 +11,29 @@ export const metadata: Metadata = {
 
 const PANGRAMA = '¿Cómo estás, Señor Núñez? ¡Qué bien! ÁÉÍÓÚ ñÑ üÜ';
 
-/** Ratios calculados por scripts/verificar-contraste.mjs, no a ojo. */
-const PALETA: {
-  nombre: string;
-  clase: string;
-  hex: string;
-  encima: 'tinta' | 'blanco';
-  ratio: string;
-}[] = [
-  {
-    nombre: 'azul-900',
-    clase: 'bg-azul-900',
-    hex: '#1e3f73',
-    encima: 'blanco',
-    ratio: '10.43',
-  },
-  {
-    nombre: 'azul-700',
-    clase: 'bg-azul-700',
-    hex: '#2f5ea8',
-    encima: 'blanco',
-    ratio: '6.39',
-  },
-  {
-    nombre: 'azul-500',
-    clase: 'bg-azul-500',
-    hex: '#4378c6',
-    encima: 'tinta',
-    ratio: '3.70 · solo grande',
-  },
-  {
-    nombre: 'azul-300',
-    clase: 'bg-azul-300',
-    hex: '#899dd9',
-    encima: 'tinta',
-    ratio: '6.16',
-  },
-  {
-    nombre: 'azul-100',
-    clase: 'bg-azul-100',
-    hex: '#dbe4f6',
-    encima: 'tinta',
-    ratio: '12.84',
-  },
-  {
-    nombre: 'turquesa-700',
-    clase: 'bg-turquesa-700',
-    hex: '#0a7d85',
-    encima: 'blanco',
-    ratio: '4.90',
-  },
-  {
-    nombre: 'turquesa-500',
-    clase: 'bg-turquesa-500',
-    hex: '#00bdc9',
-    encima: 'tinta',
-    ratio: '7.13',
-  },
-  {
-    nombre: 'menta',
-    clase: 'bg-menta',
-    hex: '#75d2c1',
-    encima: 'tinta',
-    ratio: '9.17',
-  },
-  {
-    nombre: 'rosa-700',
-    clase: 'bg-rosa-700',
-    hex: '#c4166b',
-    encima: 'blanco',
-    ratio: '5.72',
-  },
-  {
-    nombre: 'rosa-500',
-    clase: 'bg-rosa-500',
-    hex: '#f83f98',
-    encima: 'tinta',
-    ratio: '4.81',
-  },
-  {
-    nombre: 'coral',
-    clase: 'bg-coral',
-    hex: '#ff6e53',
-    encima: 'tinta',
-    ratio: '5.94',
-  },
-  {
-    nombre: 'durazno',
-    clase: 'bg-durazno',
-    hex: '#ff987f',
-    encima: 'tinta',
-    ratio: '7.85',
-  },
-  {
-    nombre: 'naranja',
-    clase: 'bg-naranja',
-    hex: '#fc7f47',
-    encima: 'tinta',
-    ratio: '6.46',
-  },
-  {
-    nombre: 'ambar',
-    clase: 'bg-ambar',
-    hex: '#ffc226',
-    encima: 'tinta',
-    ratio: '10.15',
-  },
-  {
-    nombre: 'amarillo',
-    clase: 'bg-amarillo',
-    hex: '#ffed76',
-    encima: 'tinta',
-    ratio: '13.77',
-  },
-  {
-    nombre: 'salvia',
-    clase: 'bg-salvia',
-    hex: '#bcd298',
-    encima: 'tinta',
-    ratio: '10.01',
-  },
+/** Nombre, clase y valor. El ratio se calcula al pintar: escrito a mano, esta
+ *  tabla seguía enseñando los azules de hace dos cambios de paleta. */
+const PALETA: [nombre: string, clase: string, hex: string][] = [
+  ['azul-900', 'bg-azul-900', '#1e3f73'],
+  ['azul-700', 'bg-azul-700', '#204073'],
+  ['azul-500', 'bg-azul-500', '#335b96'],
+  ['azul-300', 'bg-azul-300', '#899dd9'],
+  ['azul-100', 'bg-azul-100', '#dbe4f6'],
+  ['turquesa-700', 'bg-turquesa-700', '#08646b'],
+  ['turquesa-500', 'bg-turquesa-500', '#00bdc9'],
+  ['menta', 'bg-menta', '#75d2c1'],
+  ['rosa-700', 'bg-rosa-700', '#7f0e46'],
+  ['rosa-500', 'bg-rosa-500', '#f83f98'],
+  ['coral', 'bg-coral', '#ff6e53'],
+  ['durazno', 'bg-durazno', '#ff987f'],
+  ['naranja', 'bg-naranja', '#fc7f47'],
+  ['ambar', 'bg-ambar', '#ffc226'],
+  ['amarillo', 'bg-amarillo', '#ffed76'],
+  ['salvia', 'bg-salvia', '#bcd298'],
 ];
+
+const BLANCO = [255, 255, 255];
+const LLEVAN_BLANCO = ['azul-900', 'azul-700', 'turquesa-700', 'rosa-700'];
 
 const ACENTOS: Acento[] = [
   'azul',
@@ -181,7 +84,7 @@ export default function PaginaEstilo() {
       <Seccion titulo="Tipografía">
         <div className="space-y-6">
           <div>
-            <p className="text-gris mb-1 text-sm">Fraunces · titulares</p>
+            <p className="text-gris mb-1 text-sm">Source Serif 4 · titulares</p>
             <p className="font-titulo text-azul-900 text-4xl font-bold">
               {PANGRAMA}
             </p>
@@ -205,20 +108,23 @@ export default function PaginaEstilo() {
 
       <Seccion titulo="Paleta">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {PALETA.map((c) => (
-            <div
-              key={c.nombre}
-              className={`${c.clase} rounded-xl p-3 ${
-                c.encima === 'blanco' ? 'text-white' : 'text-tinta'
-              }`}
-            >
-              <p className="text-sm font-semibold">{c.nombre}</p>
-              <p className="font-mono text-xs opacity-80">{c.hex}</p>
-              <p className="mt-4 text-xs opacity-90">
-                {c.encima} · {c.ratio}:1
-              </p>
-            </div>
-          ))}
+          {PALETA.map(([nombre, clase, hex]) => {
+            const blanco =
+              nombre === 'azul-500' || LLEVAN_BLANCO.includes(nombre);
+            const ratio = contraste(blanco ? BLANCO : TINTA, deHex(hex)!);
+            return (
+              <div
+                key={nombre}
+                className={`${clase} rounded-xl p-3 ${blanco ? 'text-white' : 'text-tinta'}`}
+              >
+                <p className="text-sm font-semibold">{nombre}</p>
+                <p className="text-xs">{hex}</p>
+                <p className="mt-4 text-xs">
+                  {blanco ? 'blanco' : 'tinta'} · {ratio.toFixed(2)}:1
+                </p>
+              </div>
+            );
+          })}
         </div>
         <p className="text-gris mt-5 text-sm">
           Cada cuadro muestra el único color de texto permitido encima y su
@@ -227,8 +133,8 @@ export default function PaginaEstilo() {
             Solo azul-900, azul-700, rosa-700 y turquesa-700 aceptan texto
             blanco.
           </strong>{' '}
-          El resto son fondos que llevan tinta. azul-500 incluido: da 4.43 sobre
-          blanco y AA pide 4.5.
+          El resto son fondos que llevan tinta, menos azul-500, que no se usa
+          detrás de texto.
         </p>
       </Seccion>
 

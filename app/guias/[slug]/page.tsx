@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CuerpoPregunta } from '@/components/CuerpoPregunta';
+import { BotonCompartir } from '@/components/BotonCompartir';
 import { BotonImprimir } from '@/components/BotonImprimir';
-import { TINTE_ACENTO } from '@/components/ui/Tarjeta';
+import { CHAPA, TINTE_ACENTO } from '@/components/ui/Tarjeta';
 import { soloTexto } from '@/lib/busqueda';
 import {
   obtenerCategorias,
@@ -56,10 +57,12 @@ export default async function PaginaGuia({ params }: Props) {
       </Link>
 
       {categoria ? (
-        <p
-          className={`text-tinta mt-6 inline-block rounded-full px-3.5 py-1 text-sm font-medium ${TINTE_ACENTO[categoria.acento]}`}
-        >
-          {categoria.titulo}
+        <p className="mt-6">
+          <span
+            className={`text-tinta inline-block rounded-full px-3.5 py-1 text-sm font-medium ${TINTE_ACENTO[categoria.acento]}`}
+          >
+            {categoria.titulo}
+          </span>
         </p>
       ) : null}
 
@@ -72,11 +75,9 @@ export default async function PaginaGuia({ params }: Props) {
       </div>
 
       <div className="border-tinta/60 not-print mt-10 flex flex-wrap gap-3 border-t pt-6">
+        <BotonCompartir titulo={pregunta.pregunta} />
         <BotonImprimir />
-        <Link
-          href="/guias"
-          className="border-tinta/60 hover:border-azul-500 rounded-full border px-4 py-1.5 text-sm"
-        >
+        <Link href="/guias" className={CHAPA}>
           Ver otras guías
         </Link>
       </div>

@@ -9,7 +9,8 @@ import { subirFoto } from '@/app/edit/panel/noticias/acciones';
  *
  * Sin esto, una foto de teléfono de 8 MB se sube entera y luego se sirve
  * entera. El sitio se vuelve lento y la culpa se la lleva el sitio, no la
- * foto. Aquí sale a 1600 px de lado mayor y WebP: unos 300 KB.
+ * foto. Aquí sale a 1600 px de lado mayor y WebP (JPEG en Safari): unos
+ * 300 KB.
  *
  * Se respeta la orientación EXIF usando `createImageBitmap` con
  * `imageOrientation: 'from-image'`. Sin eso, las fotos verticales de iPhone
@@ -19,7 +20,16 @@ import { subirFoto } from '@/app/edit/panel/noticias/acciones';
 const LADO_MAX = 1600;
 const CALIDAD = 0.82;
 
-async function comprimir(archivo: File): Promise<File> {
+export type Foto = { url: string; ancho: number; alto: number };
+
+const aBlob = (lienzo: HTMLCanvasElement, tipo: string) =>
+  new Promise<Blob | null>((resolver) =>
+    lienzo.toBlob(resolver, tipo, CALIDAD),
+  );
+
+async function comprimir(
+  archivo: File,
+): Promise<{ archivo: File; ancho: number; alto: number }> {
   const bitmap = await createImageBitmap(archivo, {
     imageOrientation: 'from-image',
   });
@@ -30,27 +40,38 @@ async function comprimir(archivo: File): Promise<File> {
   const lienzo = document.createElement('canvas');
   lienzo.width = ancho;
   lienzo.height = alto;
-  lienzo.getContext('2d')?.drawImage(bitmap, 0, 0, ancho, alto);
+  const pincel = lienzo.getContext('2d');
+  if (!pincel) throw new Error('No se pudo comprimir');
+  // JPEG no tiene transparencia: sin este fondo saldría negra.
+  pincel.fillStyle = '#fff';
+  pincel.fillRect(0, 0, ancho, alto);
+  pincel.drawImage(bitmap, 0, 0, ancho, alto);
   bitmap.close();
 
-  const blob = await new Promise<Blob | null>((resolver) =>
-    lienzo.toBlob(resolver, 'image/webp', CALIDAD),
-  );
+  // Safari no sabe escribir WebP desde un lienzo y no avisa: devuelve un PNG,
+  // que en una foto pesa varios megas y el servidor lo rechazaba por grande.
+  // Desde un iPhone, subir una foto simplemente no funcionaba.
+  let blob = await aBlob(lienzo, 'image/webp');
+  if (blob?.type !== 'image/webp') blob = await aBlob(lienzo, 'image/jpeg');
   if (!blob) throw new Error('No se pudo comprimir');
-  return new File([blob], 'foto.webp', { type: 'image/webp' });
+  return {
+    archivo: new File([blob], 'foto', { type: blob.type }),
+    ancho,
+    alto,
+  };
 }
 
 const kb = (b: number) => `${Math.round(b / 1024)} KB`;
 
 export function SubidorImagen({
-  url,
+  foto,
   alt,
-  alCambiarUrl,
+  alCambiarFoto,
   alCambiarAlt,
 }: {
-  url: string | null;
+  foto: Foto | null;
   alt: string;
-  alCambiarUrl: (url: string | null) => void;
+  alCambiarFoto: (foto: Foto | null) => void;
   alCambiarAlt: (alt: string) => void;
 }) {
   const entrada = useRef<HTMLInputElement>(null);
@@ -64,11 +85,15 @@ export function SubidorImagen({
         const original = archivo.size;
         const comprimida = await comprimir(archivo);
         const datos = new FormData();
-        datos.append('foto', comprimida);
+        datos.append('foto', comprimida.archivo);
         const r = await subirFoto(datos);
         if (r.ok) {
-          alCambiarUrl(r.url);
-          setAviso(`Lista — ${kb(original)} → ${kb(comprimida.size)}`);
+          alCambiarFoto({
+            url: r.url,
+            ancho: comprimida.ancho,
+            alto: comprimida.alto,
+          });
+          setAviso(`Lista — ${kb(original)} → ${kb(comprimida.archivo.size)}`);
         } else {
           setAviso(r.error);
         }
@@ -82,19 +107,19 @@ export function SubidorImagen({
     <div>
       <span className="text-tinta block font-semibold">Foto (opcional)</span>
 
-      {url ? (
+      {foto ? (
         <div className="mt-2">
           <Image
-            src={url}
+            src={foto.url}
             alt={alt || 'Vista previa de la foto'}
-            width={1600}
-            height={900}
+            width={foto.ancho}
+            height={foto.alto}
             className="border-borde max-h-56 w-auto rounded-xl border object-contain"
           />
           <button
             type="button"
             onClick={() => {
-              alCambiarUrl(null);
+              alCambiarFoto(null);
               alCambiarAlt('');
             }}
             className="text-gris hover:text-rosa-700 mt-2 rounded text-sm underline"
@@ -117,7 +142,9 @@ export function SubidorImagen({
         ref={entrada}
         type="file"
         accept="image/*"
-        className="sr-only"
+        // `hidden`, no `sr-only`: con el teclado se llegaba a dos controles
+        // para lo mismo, y este no tenía nombre.
+        className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) elegir(f);
@@ -131,7 +158,7 @@ export function SubidorImagen({
         </p>
       ) : null}
 
-      {url ? (
+      {foto ? (
         <div className="mt-4">
           {/* Nunca se dice "texto alternativo". Se pregunta lo que la
               persona sí sabe contestar. */}
@@ -146,7 +173,7 @@ export function SubidorImagen({
             value={alt}
             onChange={(e) => alCambiarAlt(e.target.value)}
             placeholder="Estudiantes trabajando en la biblioteca"
-            className="border-borde focus:border-azul-700 mt-2 w-full rounded-xl border-2 px-4 py-3"
+            className="bg-crema border-borde focus:border-azul-700 mt-2 w-full rounded-xl border-2 px-4 py-3"
           />
         </div>
       ) : null}

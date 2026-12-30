@@ -2,7 +2,7 @@
 
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import Link from '@tiptap/extension-link';
+import { Fragment, Slice } from '@tiptap/pm/model';
 import { useCallback } from 'react';
 
 /**
@@ -21,9 +21,18 @@ import { useCallback } from 'react';
  */
 
 const BOTON =
-  'min-w-10 min-h-10 px-3 rounded-lg border border-borde bg-white ' +
+  'min-w-10 min-h-10 px-3 rounded-lg border border-borde bg-crema ' +
   'text-tinta font-semibold hover:bg-azul-100 disabled:opacity-40';
 const ACTIVO = 'bg-azul-700 text-white border-azul-700 hover:bg-azul-900';
+
+/** «www.upr.edu» sin https:// se guardaría como una página de ESTE sitio y
+ *  daría un 404. Se completa lo que la persona quiso decir. */
+function aEnlace(escrito: string): string {
+  const t = escrito.trim();
+  if (t === '' || t === 'https://') return '';
+  if (/^(https?:|mailto:|tel:|\/)/i.test(t)) return t;
+  return /^[^\s/@]+@[^\s/@]+$/.test(t) ? `mailto:${t}` : `https://${t}`;
+}
 
 export function EditorTexto({
   valor,
@@ -44,8 +53,12 @@ export function EditorTexto({
         codeBlock: false,
         blockquote: false,
         horizontalRule: false,
+        // Sin botón, pero con atajo de teclado: Ctrl+U subrayaba igual.
+        underline: false,
+        strike: false,
+        code: false,
+        link: { openOnClick: false, autolink: false },
       }),
-      Link.configure({ openOnClick: false, autolink: false }),
     ],
     content: valor,
     onUpdate: ({ editor }) => alCambiar(editor.getHTML()),
@@ -64,12 +77,34 @@ export function EditorTexto({
        * en línea — fuentes, tamaños, colores, márgenes — que destroza la
        * maqueta y se salta las seis restricciones de arriba por la puerta
        * de atrás. Esta línea es la que hace que el límite sea real.
+       *
+       * Plano no quiere decir en un solo bloque: cada salto de línea se
+       * convierte en un párrafo. Con `insertText` a secas, tres párrafos de
+       * Word llegaban pegados en uno.
        */
       handlePaste(view, evento) {
         const texto = evento.clipboardData?.getData('text/plain');
         if (!texto) return false;
         evento.preventDefault();
-        view.dispatch(view.state.tr.insertText(texto));
+        const parrafos = texto
+          .split(/[\r\n]+/)
+          .map((t) => t.trim())
+          .filter(Boolean);
+        const { schema, tr } = view.state;
+        if (parrafos.length < 2) {
+          view.dispatch(tr.insertText(parrafos[0] ?? '').scrollIntoView());
+          return true;
+        }
+        const nodos = parrafos.map((t) =>
+          schema.nodes.paragraph!.create(null, schema.text(t)),
+        );
+        // Abierto por los dos lados: el primer párrafo continúa la línea
+        // donde está el cursor en vez de dejar una vacía encima.
+        view.dispatch(
+          tr
+            .replaceSelection(new Slice(Fragment.from(nodos), 1, 1))
+            .scrollIntoView(),
+        );
         return true;
       },
     },
@@ -78,11 +113,12 @@ export function EditorTexto({
   const ponerEnlace = useCallback(() => {
     if (!editor) return;
     const previo = editor.getAttributes('link').href as string | undefined;
-    const url = window.prompt(
+    const escrito = window.prompt(
       '¿A qué dirección lleva el enlace?',
       previo ?? 'https://',
     );
-    if (url === null) return;
+    if (escrito === null) return;
+    const url = aEnlace(escrito);
     if (url === '') {
       editor.chain().focus().unsetLink().run();
       return;
@@ -92,12 +128,12 @@ export function EditorTexto({
 
   if (!editor) {
     return (
-      <div className="border-borde h-64 animate-pulse rounded-xl border-2 bg-white" />
+      <div className="border-borde bg-crema h-64 animate-pulse rounded-xl border-2" />
     );
   }
 
   return (
-    <div className="border-borde focus-within:border-azul-700 overflow-hidden rounded-xl border-2 bg-white">
+    <div className="border-borde focus-within:border-azul-700 bg-crema overflow-hidden rounded-xl border-2">
       <div
         role="toolbar"
         aria-label="Formato del texto"

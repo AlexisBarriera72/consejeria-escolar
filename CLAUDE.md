@@ -11,7 +11,8 @@ Guía completa: `docs/12-DISENO-FRONTEND.md`. Resumen operativo:
   corcho, pizarra, pared del pasillo. El carácter viene de ahí, no de efectos.
 - **Paleta:** tokens de `app/globals.css`. Azul como columna vertebral, un
   acento por sección. Papel cálido `--color-papel`, nunca blanco puro.
-- **Tipografía:** Fraunces (titulares) + Source Sans 3 (cuerpo).
+- **Tipografía:** Source Serif 4 (titulares) + Source Sans 3 (cuerpo), servidas
+  desde npm (`@fontsource-variable/*`), nunca desde Google. Ver `app/fuentes.ts`.
 
 ## Fuentes de componentes
 
@@ -47,7 +48,7 @@ estructura y su animación, y cámbiale los colores a la paleta.
 - Solo `azul-700`, `azul-900`, `rosa-700` y `turquesa-700` aceptan texto blanco.
 - Todo lo interactivo lleva hover, active y focus visibles.
 - El aro de foco es doble: se ve sobre claro y sobre oscuro.
-- Toda animación se apaga con `prefers-reduced-motion` y con Modo Calma.
+- Toda animación se apaga con `prefers-reduced-motion`.
 - `cn()` de `lib/utils.ts` para combinar clases.
 
 ## Antes de dar por terminado cualquier cambio visual
@@ -56,5 +57,6 @@ estructura y su animación, y cámbiale los colores a la paleta.
 npm run verificar
 ```
 
-Contraste + contenido + 29 pruebas + tipos + build + axe-core en 39 rutas.
+Contraste + contenido + pruebas + fuentes + lint + tipos + build + axe-core en
+cada página construida.
 Un diseño que no pasa esto no es bonito: deja gente fuera.

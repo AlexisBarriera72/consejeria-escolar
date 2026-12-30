@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TarjetaAnuncio } from '@/components/TarjetaAnuncio';
-import { obtenerNoticias } from '@/lib/contenido';
-import { fechaCorta, mesYAno } from '@/lib/fechas';
+import { estaVencido, obtenerNoticias } from '@/lib/contenido';
+import { conMayuscula, fechaCorta, mesYAno } from '@/lib/fechas';
 import type { Anuncio } from '@/lib/tipos';
 
 export const metadata: Metadata = {
@@ -13,7 +13,6 @@ export const metadata: Metadata = {
 export default async function PaginaArchivo() {
   // Aquí SÍ se incluyen los vencidos: para eso está el archivo.
   const todas = await obtenerNoticias({ incluirVencidas: true });
-  const ahora = new Date();
 
   // Agrupar por mes conservando el orden (obtenerNoticias devuelve de la más
   // reciente a la más antigua, así que los meses ya salen ordenados).
@@ -46,9 +45,9 @@ export default async function PaginaArchivo() {
         <div className="mt-10 space-y-12">
           {[...meses.entries()].map(([mes, anuncios]) => (
             <section key={mes}>
-              <h2 className="font-titulo text-azul-900 border-tinta/60 border-b pb-2 text-xl font-bold capitalize">
-                {mes}
-                <span className="text-gris ml-3 text-sm font-normal normal-case">
+              <h2 className="font-titulo text-azul-900 border-tinta/60 border-b pb-2 text-xl font-bold">
+                {conMayuscula(mes)}
+                <span className="text-gris ml-3 text-sm font-normal">
                   {anuncios.length}{' '}
                   {anuncios.length === 1 ? 'anuncio' : 'anuncios'}
                 </span>
@@ -59,9 +58,7 @@ export default async function PaginaArchivo() {
                     key={a.id}
                     anuncio={a}
                     fecha={fechaCorta(a.publicarEn)}
-                    vencido={
-                      a.expiraEn !== null && new Date(a.expiraEn) < ahora
-                    }
+                    vencido={estaVencido(a)}
                   />
                 ))}
               </div>

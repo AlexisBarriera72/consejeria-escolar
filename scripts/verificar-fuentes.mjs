@@ -5,35 +5,31 @@
  *
  *   node scripts/verificar-fuentes.mjs
  *
- * Descarga cada fuente candidata de Google Fonts y le lee la tabla `cmap`
- * para comprobar, glifo por glifo, que trae TODO lo que el español necesita.
+ * Abre los archivos de fuente que el sitio sirve DE VERDAD (los paquetes de
+ * Fontsource que carga app/fuentes.ts) y les lee la tabla `cmap` para
+ * comprobar, glifo por glifo, que traen todo lo que el español necesita.
  *
- * Por qué no basta con mirar los "subsets" que declara Google
- * -----------------------------------------------------------
- * Es tentador filtrar por `latin-ext` y darlo por bueno. No sirve:
- * las tildes del español (á é í ó ú ü ñ) y los signos de apertura (¿ ¡)
- * viven en el rango `latin` (U+00A0–U+00FF), no en `latin-ext`
- * (U+0100–U+024F). Una fuente puede declarar `latin` y aun así no dibujar
- * la Ñ mayúscula — pasa mucho en las tipografías manuscritas, que se diseñan
+ * No basta con mirar los "subsets" declarados: una fuente puede decir `latin`
+ * y no dibujar la Ñ mayúscula. Pasa mucho en las manuscritas, que se diseñan
  * en inglés y nunca se prueban en español.
  *
- * La única respuesta fiable es abrir el archivo y mirar. Eso hace esto.
- *
- * Correr esto ANTES de comprometerse con una fuente decorativa. Descubrir
- * que la Ñ sale como un rectángulo vacío después de maquetar la plantilla
- * es una tarde perdida.
+ * Antes las descargaba de Google. Eso comprobaba OTRO archivo, exigía red, e
+ * incluía tres familias que el sitio nunca llegó a usar.
  */
 
-const FAMILIAS = [
-  'Source Serif 4',
-  'Source Sans 3',
-  'Playfair Display',
-  'Libre Baskerville',
-  'Caveat',
-  'Patrick Hand',
-  'Shantell Sans',
-  'Gochi Hand',
-];
+import { readFileSync } from 'node:fs';
+import { brotliDecompressSync } from 'node:zlib';
+
+// La lista sale del propio código: añadir una fuente allí la añade aquí.
+const ARCHIVOS = [
+  ...readFileSync('app/fuentes.ts', 'utf8').matchAll(
+    /node_modules\/(@fontsource-variable\/[^'"]+\.woff2)/g,
+  ),
+].map((m) => m[1]);
+if (ARCHIVOS.length === 0) {
+  console.error('  No se encontró ninguna fuente en app/fuentes.ts.');
+  process.exit(1);
+}
 
 /** Todo lo que el español necesita y el inglés no. */
 const REQUERIDOS = [
@@ -55,40 +51,57 @@ const REQUERIDOS = [
   ['¡', 0x00a1],
 ];
 
-// Google decide el formato según el User-Agent. Al revés de lo que uno
-// esperaría: mandar un navegador antiguo devuelve una URL sin extensión
-// (`/l/font?kit=...`), mientras que NO mandar User-Agent devuelve un `.ttf`
-// limpio. Nos conviene el TTF: el WOFF2 va comprimido con Brotli sobre una
-// estructura propia y habría que descomprimirlo antes de leer nada.
-async function urlDeFuente(familia) {
-  const url =
-    'https://fonts.googleapis.com/css2?family=' +
-    encodeURIComponent(familia).replace(/%20/g, '+');
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`CSS ${res.status}`);
-  const css = await res.text();
-  const m = css.match(/url\((https:\/\/[^)]+)\)/);
-  if (!m) throw new Error('sin fuente en el CSS');
-  return m[1];
+/**
+ * Saca la tabla `cmap` de un WOFF2.
+ *
+ * El formato es una cabecera, un índice de tablas y todas las tablas juntas
+ * comprimidas con Brotli. `cmap` nunca lleva la transformación especial de
+ * WOFF2 (esa es solo de los dibujos), así que basta con saber dónde cae.
+ */
+function cmapDe(woff2) {
+  if (woff2.toString('latin1', 0, 4) !== 'wOF2') throw new Error('no es WOFF2');
+  const numTablas = woff2.readUInt16BE(12);
+  const comprimido = woff2.readUInt32BE(20);
+  let p = 48;
+  const base128 = () => {
+    let n = 0;
+    for (let i = 0; i < 5; i++) {
+      const b = woff2[p++];
+      n = n * 128 + (b & 0x7f);
+      if (!(b & 0x80)) return n;
+    }
+    throw new Error('índice de tablas ilegible');
+  };
+
+  let desde = 0;
+  let cmap = null;
+  for (let i = 0; i < numTablas; i++) {
+    const marca = woff2[p++];
+    const tipo = marca & 0x3f;
+    const version = marca >> 6;
+    let etiqueta = null;
+    if (tipo === 63) {
+      etiqueta = woff2.toString('latin1', p, p + 4);
+      p += 4;
+    }
+    const original = base128();
+    // 10 y 11 son glyf y loca: para ellas, transformada es la versión 0.
+    const transformada =
+      tipo === 10 || tipo === 11 ? version !== 3 : version !== 0;
+    const largo = transformada ? base128() : original;
+    if (tipo === 0 || etiqueta === 'cmap') cmap = [desde, desde + largo];
+    desde += largo;
+  }
+  if (!cmap) throw new Error('sin tabla cmap');
+  return brotliDecompressSync(woff2.subarray(p, p + comprimido)).subarray(
+    ...cmap,
+  );
 }
 
 /** Lee la tabla cmap y devuelve el conjunto de codepoints con glifo real. */
 function codepointsDe(buf) {
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-  const numTablas = dv.getUint16(4);
-
-  let cmapOff = null;
-  for (let i = 0; i < numTablas; i++) {
-    const rec = 12 + i * 16;
-    const tag = String.fromCharCode(
-      buf[rec],
-      buf[rec + 1],
-      buf[rec + 2],
-      buf[rec + 3],
-    );
-    if (tag === 'cmap') cmapOff = dv.getUint32(rec + 8);
-  }
-  if (cmapOff === null) throw new Error('sin tabla cmap');
+  const cmapOff = 0;
 
   // Escoger la mejor subtabla: Unicode BMP (3,1) o Unicode completo (3,10).
   const numSub = dv.getUint16(cmapOff + 2);
@@ -160,12 +173,10 @@ function codepointsDe(buf) {
 
 const resultados = [];
 
-for (const familia of FAMILIAS) {
+for (const archivo of ARCHIVOS) {
+  const familia = archivo.split('/').pop().replace('-latin-wght', '');
   try {
-    const url = await urlDeFuente(familia);
-    const res = await fetch(url);
-    const buf = Buffer.from(await res.arrayBuffer());
-    const cps = codepointsDe(buf);
+    const cps = codepointsDe(cmapDe(readFileSync(`node_modules/${archivo}`)));
     const faltan = REQUERIDOS.filter(([, cp]) => !cps.has(cp)).map(
       ([ch]) => ch,
     );
@@ -177,7 +188,7 @@ for (const familia of FAMILIAS) {
 
 console.log('\n  Verificación de tildes — ¿Cómo estás, Señor Núñez? ¡ÁÉÍÓÚ!\n');
 console.log(
-  '  ' + 'familia'.padEnd(20) + 'glifos'.padStart(7) + '   resultado',
+  '  ' + 'familia'.padEnd(34) + 'glifos'.padStart(7) + '   resultado',
 );
 console.log('  ' + '-'.repeat(62));
 
@@ -194,7 +205,7 @@ for (const r of resultados) {
     fallos++;
   }
   console.log(
-    '  ' + r.familia.padEnd(20) + String(r.glifos).padStart(7) + '   ' + estado,
+    '  ' + r.familia.padEnd(34) + String(r.glifos).padStart(7) + '   ' + estado,
   );
 }
 

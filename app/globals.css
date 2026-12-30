@@ -13,7 +13,6 @@
      1. Solo --color-azul-700, --color-rosa-700, --color-turquesa-700 y
         --color-azul-900 pueden llevar texto BLANCO encima.
      2. Todo lo demás es un fondo que lleva --color-tinta encima.
-        --color-azul-500 incluido: da 4.43 sobre blanco y AA pide 4.5.
    ─────────────────────────────────────────────────────────────────────── */
 
 @theme {
@@ -53,7 +52,9 @@
   /* Superficie elevada: tarjetas y campos sobre el pergamino. */
   --color-crema: #fffdf7;
   --color-gris: #3a414c;
-  --color-borde: #e4e8ef;
+  /* El borde de los campos del panel. Medía 1.2:1: las casillas no se veían.
+     Ahora pasa de 3:1 sobre crema y sobre papel (WCAG 1.4.11). */
+  --color-borde: #747d8c;
 
   /* Tipografía */
   --font-titulo: var(--fuente-titulo), Georgia, 'Times New Roman', serif;
@@ -84,34 +85,26 @@
   --color-tablilla-papel: #efece7;
 
   /* La mezcla del fondo — los siete de la tarjeta de colores.
-     Van a plena saturación fuera del contenido, y al 30% por debajo de él:
-     la hoja es `bg-papel/70`, así que deja pasar justo ese 30%.
-
-     El 30% NO es un número escogido a ojo. Con la paleta original, el texto
-     directamente sobre la malla aguantaba como mucho un 3% — invisible —
-     porque `coral-700` medía 4.66:1 sobre pergamino y AA pide 4.5: 0.16 de
-     margen. Para llegar al 30% hubo que oscurecer seis tokens de texto
-     (`gris`, `azul-700`, `azul-500`, `turquesa-700`, `coral-700`,
-     `rosa-700`), entre un 1% y un 19%.
-
-     De ahí la regla: subir esta proporción obliga a volver a oscurecer el
-     texto. El peor punto de la malla al 30% está fijado como `papel-malla`
-     en scripts/verificar-contraste.mjs, y todo el texto se comprueba contra
-     él. Si alguien sube el porcentaje sin tocar la paleta, salta ahí. */
+     Son esos siete ya rebajados al 55% sobre pergamino, porque el texto se
+     apoya directamente encima: no hay ninguna hoja en medio. Subir esa
+     proporción obliga a oscurecer el texto. El peor punto de la malla está
+     fijado como `papel-malla` en scripts/verificar-contraste.mjs y todo se
+     comprueba contra él. Los mismos valores, en canales sueltos, están en
+     `--mezcla-*` más abajo: si cambias uno, cambia el otro. */
   --color-mezcla-1: #ecd594;
   --color-mezcla-2: #f6c8b5;
   --color-mezcla-3: #7bb9ac;
   --color-mezcla-4: #9ec5d2;
   --color-mezcla-5: #f4aaa2;
-  --color-mezcla-6: #e3d6de;
+  --color-mezcla-6: #e1d3de;
   --color-mezcla-7: #f4b4c8;
 
   /* ── Animaciones (estilo Animista) ──────────────────────────────────────
      En Tailwind 4 los keyframes van AQUÍ, no en un tailwind.config.js — ese
      archivo ya no existe. Cada --animate-* genera una utilidad: animate-entrada.
 
-     Todas se apagan solas con prefers-reduced-motion y con el Modo Calma,
-     porque las reglas de @layer base ya lo cubren globalmente. */
+     Todas se apagan solas con prefers-reduced-motion: las reglas de
+     @layer base lo cubren globalmente. */
   --animate-entrada: entrada 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
   --animate-subir: subir 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
   --animate-aparecer: aparecer 0.35s ease-out both;
@@ -357,7 +350,7 @@
    becas y graduación se fotocopian y se reparten. La versión impresa es una
    versión del producto, no un accidente.
 
-   La Sección 10 amplía esto a las noticias y los perfiles.
+   Las reglas están al final del archivo.
    ─────────────────────────────────────────────────────────────────────── */
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -421,7 +414,10 @@
     .revelar {
       animation: subir linear both;
       animation-timeline: view();
-      animation-range: entry 8% cover 32%;
+      /* Termina mientras el bloque todavía ENTRA. Con `cover 32%` una tarjeta
+         ya entera en pantalla seguía medio transparente hasta que alguien
+         bajaba, y el texto a medio aparecer no llega al contraste mínimo. */
+      animation-range: entry 0% entry 55%;
     }
   }
 }

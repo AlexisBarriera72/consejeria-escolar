@@ -1,7 +1,9 @@
 'use client';
 
+import { CHAPA } from './ui/Tarjeta';
+
 /**
- * Imprimir esta guía.
+ * Imprimir una guía o un anuncio.
  *
  * No es un adorno. Una parte real de los encargados no va a leer esto en una
  * pantalla: lo va a recibir impreso en la mochila de un estudiante. Las guías
@@ -13,9 +15,9 @@ export function BotonImprimir() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="border-tinta/60 hover:border-azul-500 not-print rounded-full border px-4 py-1.5 text-sm"
+      className={`not-print ${CHAPA}`}
     >
-      Imprimir esta guía
+      Imprimir
     </button>
   );
 }

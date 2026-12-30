@@ -1,9 +1,9 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { exigirPanel } from '@/lib/guardia';
-import { guardarPortada } from '@/lib/contenido';
+import { crudo, guardarPortada } from '@/lib/contenido';
+import { guardarYRefrescar, type Resultado } from '@/lib/guardado';
 
 /**
  * Guardar la portada.
@@ -55,11 +55,9 @@ const Entrada = z.object({
   ordenAbajo: z.enum(['noticias-puerta', 'puerta-noticias']),
 });
 
-export type ResultadoPortada = { ok: true } | { ok: false; error: string };
-
 export async function guardarPortadaAccion(
   entrada: unknown,
-): Promise<ResultadoPortada> {
+): Promise<Resultado> {
   const sesion = await exigirPanel();
 
   const datos = Entrada.safeParse(entrada);
@@ -81,12 +79,12 @@ export async function guardarPortadaAccion(
     return { ok: false, error: 'Las tres secciones deben aparecer una vez.' };
   }
 
-  await guardarPortada(
-    datos.data,
-    `${sesion.usuario} actualizó el texto de la portada`,
-  );
-
-  // La portada es la única página que hay que refrescar.
-  revalidatePath('/');
-  return { ok: true };
+  return guardarYRefrescar(async () => {
+    const { version } = await crudo.portada();
+    await guardarPortada(
+      datos.data,
+      `${sesion.usuario} actualizó el texto de la portada`,
+      version,
+    );
+  });
 }

@@ -18,8 +18,8 @@ import {
   IconoReloj,
   Megafono,
   FlechaMano,
-  TrazoMarcador,
 } from './Ilustraciones';
+import { esCierre, Titular } from './Titular';
 import { useRol } from './ProveedorRol';
 import { type ClaveSeccion, type Rol } from '@/lib/rol';
 import { coincide } from '@/lib/busqueda';
@@ -112,39 +112,37 @@ export function Inicio({
               idioma de toda la portada— y el texto pequeño pasa a medirse
               contra `crema` en vez de contra la malla, que es donde el gris
               tenía menos margen. */}
-          <p className="border-tinta/50 bg-crema text-gris inline-flex items-center gap-2.5 rounded-full border px-4 py-1.5 text-[0.7rem] font-semibold tracking-[0.18em] uppercase">
-            <SelloMini className="text-coral-700 h-3.5 w-3.5" />
+          <p className="border-tinta/50 bg-crema text-gris inline-flex flex-col items-center gap-x-2.5 gap-y-0.5 rounded-2xl border px-4 py-1.5 text-[0.7rem] font-semibold tracking-[0.1em] uppercase sm:flex-row sm:rounded-full sm:tracking-[0.18em]">
+            <SelloMini className="text-coral-700 hidden h-3.5 w-3.5 sm:block" />
             {/* El saludo con nombre pisa la cejilla cuando alguien lo dio.
                 En el editor no hay nombre, así que siempre se ve el texto
                 editable. */}
-            {primerNombre
-              ? `Hola, ${primerNombre}`
-              : campo('cejilla', portada.cejilla)}
-            <span aria-hidden className="opacity-40">
+            <span>
+              {primerNombre
+                ? `Hola, ${primerNombre}`
+                : campo('cejilla', portada.cejilla)}
+            </span>
+            <span aria-hidden className="hidden opacity-40 sm:inline">
               ·
             </span>
-            {campo('escuela', portada.escuela)}
+            <span>{campo('escuela', portada.escuela)}</span>
           </p>
 
-          {/* Más grande y más apretado. El titular es el objeto de la página,
-              no su etiqueta. */}
-          <h1 className="font-titulo text-tinta mt-6 text-[3.6rem] leading-[0.88] font-bold tracking-[-0.045em] sm:text-[5rem] lg:text-[6.25rem]">
-            {campo('tituloAntes', portada.tituloAntes)}{' '}
-            {/* Trazo de marcador DETRÁS de la palabra, en vez del subrayado
-                fino de antes. No es solo un cambio de gusto: con la palabra en
-                tinta sobre ámbar el contraste es 10.15:1, contra los 4.59 que
-                daba el azul sobre la malla. La decoración es aquí lo que
-                mejora la lectura.
-                El trazo se ancla a la palabra, así que la sigue aunque cambie
-                de largo o salte de línea. */}
-            <span className="relative inline-block">
-              <TrazoMarcador className="pintar-trazo text-ambar pointer-events-none absolute top-[16%] -left-[4%] h-[78%] w-[108%]" />
-              <em className="text-tinta relative italic">
-                {campo('tituloAcento', portada.tituloAcento)}
-              </em>
-            </span>
-            {campo('tituloDespues', portada.tituloDespues)}
-          </h1>
+          <Titular
+            antes={campo('tituloAntes', portada.tituloAntes)}
+            acento={campo('tituloAcento', portada.tituloAcento)}
+            trazo="text-ambar"
+            cierre={
+              esCierre(portada.tituloDespues)
+                ? campo('tituloDespues', portada.tituloDespues)
+                : undefined
+            }
+            despues={
+              esCierre(portada.tituloDespues) ? undefined : (
+                <> {campo('tituloDespues', portada.tituloDespues)}</>
+              )
+            }
+          />
 
           <p className="text-tinta/85 mx-auto mt-6 max-w-lg text-[1.05rem] leading-relaxed text-balance">
             {campo('lede', portada.lede)}
@@ -228,19 +226,15 @@ export function Inicio({
 }
 
 /**
- * El buscador va DESPUÉS de las tarjetas: primero se elige a dónde ir, y esto
- * es el atajo para quien ya sabe qué busca. Reutiliza lib/busqueda, que
- * ignora tildes pero conserva la ñ.
- */
-/**
  * El atajo del final: quien ya sabe qué busca no debería tener que entrar a
  * /guias y buscar allí. Reutiliza lib/busqueda, que ignora tildes pero
  * conserva la ñ.
  *
  * El botón "Buscar" hace algo de verdad. Los resultados aparecen solos según
  * escribes, así que un botón decorativo habría sido una mentira pequeña:
- * envía a /guias, que es donde está la búsqueda completa con el texto de las
- * respuestas incluido, no solo los títulos.
+ * envía a /guias con lo escrito, que es donde está la búsqueda completa: mira
+ * también dentro de las respuestas, no solo en los títulos. Es un formulario
+ * GET de verdad, así que llega a su sitio aunque no cargue el JavaScript.
  */
 function Buscador({
   preguntas,
@@ -267,9 +261,13 @@ function Buscador({
   return (
     <section className="revelar contenedor mt-16 pb-4">
       <form
+        action="/guias"
         onSubmit={(e) => {
           e.preventDefault();
-          router.push('/guias');
+          // Del formulario y no del estado: lo escrito antes de que cargue el
+          // JavaScript está en la casilla, pero React todavía no lo sabe.
+          const q = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+          router.push(q ? `/guias?q=${encodeURIComponent(q)}` : '/guias');
         }}
         className="bg-ambar border-tinta relative flex flex-wrap items-center gap-5 overflow-hidden rounded-[3.5rem_1.25rem_1.25rem_1.25rem] border-2 px-6 py-7 sm:px-9"
       >
@@ -289,8 +287,9 @@ function Buscador({
           </label>
           <input
             id={id}
+            name="q"
             type="search"
-            value={consulta}
+            defaultValue=""
             onChange={(e) => setConsulta(e.target.value)}
             placeholder={pista}
             autoComplete="off"
@@ -323,7 +322,7 @@ function Buscador({
       >
         {buscando
           ? resultados.length === 0
-            ? 'Nada con esa palabra. Prueba otra, o abre las guías completas.'
+            ? 'Ningún título con esa palabra. Pulsa Buscar para mirar también dentro de las respuestas.'
             : `${resultados.length} ${resultados.length === 1 ? 'guía' : 'guías'}`
           : ''}
       </p>
@@ -420,13 +419,15 @@ function BloqueNoticias({
     <Envoltura
       edicion={edicion}
       href={`/noticias/${destacada.slug}`}
-      className="group border-tinta relative flex h-full -rotate-[0.6deg] flex-col overflow-hidden rounded-[1.5rem] border-2 bg-[#113d82] p-8 text-white transition-[rotate,translate] duration-200 hover:translate-y-[-6px] hover:rotate-0"
-      style={{
-        backgroundImage: "url('/megafono.webp')",
-        backgroundSize: 'cover',
-        backgroundPosition: 'right bottom',
-      }}
+      className="group border-tinta relative flex h-full -rotate-[0.6deg] flex-col overflow-hidden rounded-[1.5rem] border-2 bg-[#113d82] p-8 pb-40 text-white transition-[rotate,translate] duration-200 hover:translate-y-[-6px] hover:rotate-0 sm:pb-8"
     >
+      {/* En teléfono, una franja al pie y el texto por encima: con la imagen a
+          toda la tarjeta, el megáfono caía justo sobre la fecha. El borde de
+          arriba de la franja se funde con el azul liso. */}
+      <span
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 h-40 bg-[url('/megafono.webp')] mask-t-from-60% mask-t-to-100% bg-cover bg-right-bottom sm:h-full sm:mask-none"
+      />
       <div className="relative max-w-sm">
         <p className="text-ambar text-xs font-semibold tracking-[0.16em] uppercase">
           {campo('recienteEtiqueta', portada.recienteEtiqueta)}

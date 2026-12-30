@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { useRol } from './ProveedorRol';
 import { ROLES, type Rol } from '@/lib/rol';
 
@@ -48,7 +49,10 @@ export function PortalEntrada() {
   const { rol, montado, elegir } = useRol();
   const ref = useRef<HTMLDialogElement>(null);
   const refNombre = useRef<HTMLInputElement>(null);
-  const debeAbrir = montado && rol === null;
+  // En el panel no se pregunta: quien entra a trabajar no es una visita, y
+  // contarla como «invitado» inflaba las estadísticas.
+  const enPanel = usePathname().startsWith('/edit');
+  const debeAbrir = montado && rol === null && !enPanel;
 
   useEffect(() => {
     const dialogo = ref.current;

@@ -28,7 +28,7 @@ export default async function ListaPerfiles() {
           <li key={p.id}>
             <Link
               href={`/edit/panel/perfiles/${p.id}`}
-              className="border-borde hover:border-azul-500 flex items-center gap-4 rounded-xl border bg-white px-4 py-3"
+              className="border-borde hover:border-azul-500 bg-crema flex items-center gap-4 rounded-xl border px-4 py-3"
             >
               <FotoPerfil perfil={p} tamano="chica" />
               <span className="min-w-0 flex-1">

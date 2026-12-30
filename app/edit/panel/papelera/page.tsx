@@ -50,7 +50,7 @@ export default async function PaginaPapelera() {
           {todo.map((x) => (
             <li
               key={`${x.tipo}-${x.id}`}
-              className="border-borde flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white px-4 py-3"
+              className="border-borde bg-crema flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
             >
               <span className="min-w-0">
                 <span className="text-tinta block font-medium">{x.titulo}</span>

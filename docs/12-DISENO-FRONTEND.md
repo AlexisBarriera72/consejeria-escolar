@@ -128,8 +128,8 @@ los colores.
 npm run verificar
 ```
 
-Comprueba contraste, integridad de contenido, 29 pruebas, tipos, build y
-axe-core sobre las 39 rutas. **Si un diseño no pasa esto, no es un diseño
+Comprueba contraste, integridad de contenido, pruebas, tipos, build y
+axe-core sobre cada página construida. **Si un diseño no pasa esto, no es un diseño
 bonito: es uno que deja gente fuera.**
 
 ---
@@ -166,6 +166,8 @@ primeras líneas obliguen a decidir.
 - Antes de dar algo por terminado, medir el contraste. Sin excepción.
 
 ## Dependencias que dan por hechas esas librerías
-npm install clsx tailwind-merge lucide-react framer-motion canvas-confetti
+npm install clsx tailwind-merge
+(En ESTE proyecto no se instalan lucide-react, framer-motion ni
+canvas-confetti: se quitaron porque nada los usaba.)
 Y el ayudante `cn` en lib/utils.ts (usa `tailwind-merge`, NO `tail-merge`).
 ```

@@ -20,7 +20,7 @@ export const ESTILO: Record<
     sello: 'Periódico',
   },
   blog: {
-    caja: 'bg-white border-tinta/60',
+    caja: 'bg-crema border-tinta/60',
     titulo: 'font-titulo text-azul-900',
     sello: 'Artículo',
   },
@@ -30,7 +30,7 @@ export const ESTILO: Record<
     sello: 'Afiche',
   },
   notita: {
-    caja: 'bg-libreta border-amarillo -rotate-1',
+    caja: 'bg-libreta border-tinta/40 -rotate-1',
     titulo: 'font-manuscrita text-azul-900 text-2xl',
     sello: 'Notita',
   },
@@ -40,7 +40,7 @@ export const ESTILO: Record<
     sello: 'Tablón',
   },
   comunicado: {
-    caja: 'bg-white border-azul-900/30',
+    caja: 'bg-crema border-azul-900/30',
     titulo: 'font-titulo text-azul-900',
     sello: 'Comunicado',
   },
@@ -50,7 +50,7 @@ export const ESTILO: Record<
     sello: 'Pizarra',
   },
   urgente: {
-    caja: 'bg-white border-rosa-700',
+    caja: 'bg-crema border-rosa-700',
     titulo: 'font-titulo text-tinta',
     sello: 'Urgente',
   },
@@ -66,37 +66,39 @@ export function TarjetaAnuncio({
   vencido?: boolean;
 }) {
   const e = ESTILO[anuncio.plantilla] ?? ESTILO.blog;
-  const enPizarra = anuncio.plantilla === 'pizarra';
+  // Ni el gris sobre el naranja o el corcho, ni la tiza translúcida sobre la
+  // pizarra: en letra pequeña ninguno de los tres llegaba a 4.5:1.
+  const tenue =
+    anuncio.plantilla === 'pizarra'
+      ? 'text-tiza'
+      : anuncio.plantilla === 'afiche' || anuncio.plantilla === 'corcho'
+        ? 'text-tinta'
+        : 'text-gris';
 
   return (
     <Link
       href={`/noticias/${anuncio.slug}`}
-      className={`block rounded-[1.25rem] border-2 p-5 transition-shadow hover:shadow-lg ${e.caja} ${vencido ? 'opacity-70' : ''}`}
+      className={`flex h-full flex-col rounded-[1.25rem] border-2 p-5 transition-[box-shadow,translate] hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 ${e.caja}`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span
-          className={`text-xs tracking-widest uppercase ${enPizarra ? 'text-tiza/70' : 'text-gris'}`}
-        >
-          {e.sello}
-        </span>
-        <span className={`text-xs ${enPizarra ? 'text-tiza/70' : 'text-gris'}`}>
-          {fecha}
-        </span>
+      <div className={`flex justify-between gap-3 text-sm ${tenue}`}>
+        <span>{e.sello}</span>
+        <span>{fecha}</span>
       </div>
-
       <h3 className={`mt-3 text-lg leading-snug font-bold ${e.titulo}`}>
         {anuncio.titulo}
       </h3>
-
       {anuncio.bajada ? (
-        <p
-          className={`mt-2 line-clamp-2 text-sm ${enPizarra ? 'text-tiza/85' : 'text-gris'}`}
-        >
-          {anuncio.bajada}
+        <p className={`mt-2 line-clamp-2 text-sm ${tenue}`}>{anuncio.bajada}</p>
+      ) : null}
+      {/* Que ya pasó se dice con una pegatina, no apagando la tarjeta: la
+          transparencia bajaba el contraste de TODO el texto a la vez. */}
+      {vencido ? (
+        <p className="mt-auto pt-4">
+          <span className="border-tinta/60 bg-papel text-tinta rounded-full border px-2.5 py-0.5 text-xs font-semibold">
+            Ya pasó
+          </span>
         </p>
       ) : null}
-
-      {vencido ? <p className="text-gris mt-3 text-xs">Ya pasó</p> : null}
     </Link>
   );
 }

@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { ChipRol } from './ChipRol';
+import { EnlaceNav } from './EnlaceNav';
 import { Sello } from './Sello';
 
 const NAV = [
   { href: '/guias', texto: 'Guías' },
   { href: '/noticias', texto: 'Noticias' },
   { href: '/consejered', texto: 'El equipo' },
+  { href: '/calendario', texto: 'Disponibilidad' },
 ];
 
 /**
@@ -21,10 +23,12 @@ const NAV = [
 export function Encabezado() {
   return (
     <header className="bg-crema border-tinta/20 sticky top-0 z-30 border-b shadow-[0_1px_0_rgba(22,32,46,.06),0_6px_18px_-12px_rgba(22,32,46,.35)]">
-      <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-4">
+      {/* El mismo contenedor que las páginas: con uno más estrecho, el logo y
+          el contenido no compartían margen en pantallas anchas. */}
+      <div className="contenedor flex items-center gap-4 py-2.5">
         <Link
           href="/"
-          className="text-tinta flex shrink-0 items-center gap-2.5 rounded"
+          className="text-tinta flex min-h-11 shrink-0 items-center gap-2.5 rounded"
         >
           <Sello className="text-azul-700 h-6 w-6" />
           <span className="font-titulo text-lg font-bold tracking-tight">
@@ -36,53 +40,26 @@ export function Encabezado() {
           <ul className="flex items-center gap-7">
             {NAV.map((n) => (
               <li key={n.href}>
-                <Link
-                  href={n.href}
-                  className="text-tinta hover:text-azul-700 rounded text-[0.95rem] font-medium underline-offset-4 hover:underline"
-                >
-                  {n.texto}
-                </Link>
+                <EnlaceNav href={n.href}>{n.texto}</EnlaceNav>
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2.5">
+        <div className="ml-auto">
           <ChipRol />
-          <Link
-            href="/calendario"
-            className="bg-azul-900 hidden rounded-full px-4 py-2 text-sm font-semibold text-white sm:inline-block"
-          >
-            Disponibilidad{' '}
-            <span aria-hidden className="opacity-70">
-              ↗
-            </span>
-          </Link>
         </div>
       </div>
 
       {/* En móvil la navegación baja a su propia fila: el pergamino aguanta
           una segunda línea mucho mejor que un menú escondido tras un icono. */}
       <nav aria-label="Secciones" className="md:hidden">
-        <ul className="border-tinta/15 flex gap-5 overflow-x-auto border-t px-5 py-2.5">
+        <ul className="border-tinta/15 flex justify-between gap-4 overflow-x-auto border-t px-5">
           {NAV.map((n) => (
             <li key={n.href}>
-              <Link
-                href={n.href}
-                className="text-tinta rounded text-sm font-medium whitespace-nowrap"
-              >
-                {n.texto}
-              </Link>
+              <EnlaceNav href={n.href}>{n.texto}</EnlaceNav>
             </li>
           ))}
-          <li>
-            <Link
-              href="/calendario"
-              className="text-azul-700 rounded text-sm font-semibold whitespace-nowrap"
-            >
-              Disponibilidad
-            </Link>
-          </li>
         </ul>
       </nav>
     </header>

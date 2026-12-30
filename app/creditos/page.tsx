@@ -26,8 +26,8 @@ export default function PaginaCreditos() {
           <li>Next.js, React y TypeScript</li>
           <li>Tailwind CSS</li>
           <li>
-            Tipografías <em>Fraunces</em> y <em>Source Sans 3</em>, de Google
-            Fonts, servidas desde este mismo sitio
+            Tipografías <em>Source Serif 4</em> y <em>Source Sans 3</em>, de
+            licencia libre y servidas desde este mismo sitio
           </li>
         </ul>
       </section>
@@ -37,9 +37,10 @@ export default function PaginaCreditos() {
           Sobre tu privacidad
         </h2>
         <p className="text-tinta mt-3">
-          Este sitio no recoge datos personales. No pide tu nombre ni tu correo,
-          no pone cookies de seguimiento y no usa servicios de publicidad ni de
-          analítica de terceros.
+          Este sitio no recoge datos personales. Si al entrar escribes tu
+          nombre, es solo para saludarte: se queda en tu teléfono y no nos
+          llega. No pide tu correo, no pone cookies de seguimiento y no usa
+          servicios de publicidad ni de analítica de terceros.
         </p>
         <p className="text-tinta mt-3">
           Lo único que se guarda es un número: cuántas personas entraron cada

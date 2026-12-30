@@ -43,13 +43,25 @@ export default async function PaginaPerfil({ params }: Props) {
         href="/consejered"
         className="text-azul-700 barrido rounded text-sm"
       >
-        ← Volver al Pasillo
+        ← Todo el equipo
       </Link>
 
-      <div className="mt-6 grid gap-10 md:grid-cols-[16rem_1fr]">
+      {/* El nombre va PRIMERO en el documento y la rejilla lo coloca a la
+          derecha en pantalla ancha. En un teléfono, el mosaico de las
+          iniciales ocupaba la primera pantalla entera y había que bajar para
+          saber de quién era la página. */}
+      <div className="mt-6 grid gap-x-10 gap-y-8 md:grid-cols-[16rem_1fr] md:grid-rows-[auto_1fr]">
+        <header className="md:col-start-2">
+          <h1 className="font-titulo text-tinta text-[2.75rem] leading-[0.95] font-bold tracking-[-0.035em] sm:text-[3.5rem]">
+            {perfil.nombre}
+          </h1>
+          <p className="text-tinta mt-1 text-lg">{perfil.puesto}</p>
+          <p className="text-gris text-sm">{perfil.escuela}</p>
+        </header>
+
         {/* ── Columna izquierda ─────────────────────────────────────────── */}
-        <div>
-          <div style={{ rotate: '-1.2deg' }}>
+        <div className="md:col-start-1 md:row-span-2 md:row-start-1">
+          <div className="w-36 md:w-auto" style={{ rotate: '-1.2deg' }}>
             <FotoPerfil perfil={perfil} tamano="grande" />
           </div>
 
@@ -65,7 +77,7 @@ export default async function PaginaPerfil({ params }: Props) {
           <dl className="border-tinta/60 mt-6 space-y-3 border-t pt-6 text-sm">
             {perfil.contacto.oficina ? (
               <div>
-                <dt className="text-gris">Dónde encontrarla</dt>
+                <dt className="text-gris">Dónde</dt>
                 <dd className="text-tinta font-medium">
                   {perfil.contacto.oficina}
                 </dd>
@@ -104,26 +116,17 @@ export default async function PaginaPerfil({ params }: Props) {
         </div>
 
         {/* ── Columna derecha ───────────────────────────────────────────── */}
-        <div>
-          <h1 className="font-titulo text-tinta text-[2.75rem] leading-[0.95] font-bold tracking-[-0.035em] sm:text-[3.5rem]">
-            {perfil.nombre}
-          </h1>
-          <p className="text-tinta mt-1 text-lg">{perfil.puesto}</p>
-          <p className="text-gris text-sm">{perfil.escuela}</p>
-
+        <div className="space-y-9 md:col-start-2">
           {perfil.frase ? (
             <blockquote
-              className="text-tinta mt-7 rounded-xl border-l-4 px-5 py-4 italic"
-              style={{
-                ...tinteAcento(perfil.acento),
-                ...bordeAcento(perfil.acento),
-              }}
+              className="font-titulo text-tinta rounded-xl px-5 py-4 text-xl leading-snug italic"
+              style={tinteAcento(perfil.acento)}
             >
               {perfil.frase}
             </blockquote>
           ) : null}
 
-          <section className="mt-9">
+          <section>
             <h2 className="font-titulo text-azul-900 text-xl font-bold">
               Sobre mí
             </h2>
@@ -131,7 +134,7 @@ export default async function PaginaPerfil({ params }: Props) {
           </section>
 
           {perfil.credenciales.length > 0 ? (
-            <section className="mt-9">
+            <section>
               <h2 className="font-titulo text-azul-900 text-xl font-bold">
                 Credenciales
               </h2>
@@ -153,7 +156,7 @@ export default async function PaginaPerfil({ params }: Props) {
           ) : null}
 
           {perfil.trabajaEn.length > 0 ? (
-            <section className="mt-9">
+            <section>
               <h2 className="font-titulo text-azul-900 text-xl font-bold">
                 Trabaja en
               </h2>
@@ -172,7 +175,7 @@ export default async function PaginaPerfil({ params }: Props) {
           ) : null}
 
           {companeros.length > 0 ? (
-            <section className="mt-9">
+            <section>
               <h2 className="font-titulo text-azul-900 text-xl font-bold">
                 Trabaja con
               </h2>

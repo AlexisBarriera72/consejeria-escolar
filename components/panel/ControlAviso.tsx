@@ -23,8 +23,11 @@ export function ControlAviso({ aviso }: { aviso: Aviso }) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     empezar(async () => {
-      const r = await guardarAvisoAccion(datos);
-      setResultado(r.ok ? 'Guardado.' : (r.error ?? 'No se pudo guardar.'));
+      const r = await guardarAvisoAccion(datos).catch(() => ({
+        ok: false as const,
+        error: 'No hubo respuesta: el aviso NO se guardó. Prueba otra vez.',
+      }));
+      setResultado(r.ok ? 'Guardado.' : r.error);
     });
   }
 
@@ -32,7 +35,7 @@ export function ControlAviso({ aviso }: { aviso: Aviso }) {
     <form
       onSubmit={guardar}
       className={`rounded-2xl border-2 p-6 transition-colors ${
-        activo ? 'border-rosa-700 bg-rosa-500/8' : 'border-borde bg-white'
+        activo ? 'border-rosa-700 bg-rosa-500/8' : 'border-borde bg-crema'
       }`}
     >
       <h2 className="font-titulo text-azul-900 text-xl font-bold">
@@ -66,7 +69,7 @@ export function ControlAviso({ aviso }: { aviso: Aviso }) {
         onChange={(e) => setMensaje(e.target.value)}
         maxLength={200}
         placeholder="Ej.: Mañana no habrá clases por aviso de tormenta."
-        className="border-borde focus:border-azul-700 mt-2 w-full rounded-xl border-2 px-4 py-3"
+        className="bg-crema border-borde focus:border-azul-700 mt-2 w-full rounded-xl border-2 px-4 py-3"
       />
 
       <fieldset className="mt-5">

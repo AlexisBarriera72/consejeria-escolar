@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { useGuardado } from '@/hooks/use-guardado';
+import { BarraGuardado } from './BarraGuardado';
 import { EditorTexto } from './EditorTexto';
 import { Semaforo } from './Semaforo';
 import { VistaPrevia } from './VistaPrevia';
@@ -33,11 +34,6 @@ export function EditorGuia({
   perfiles: Perfil[];
   esNueva: boolean;
 }) {
-  const router = useRouter();
-  const [pendiente, empezar] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [guardado, setGuardado] = useState<string | null>(null);
-
   const [pregunta, setPregunta] = useState(inicial.pregunta);
   const [respuesta, setRespuesta] = useState(inicial.respuesta);
   const [categoriaId, setCategoriaId] = useState(
@@ -71,28 +67,20 @@ export function EditorGuia({
     if (!tocoDireccion) setDireccion(aDireccion(v));
   }
 
-  function guardar(publicar: boolean) {
-    setError(null);
-    empezar(async () => {
-      const r = await guardarGuia({
-        id: inicial.id,
-        categoriaId,
-        pregunta,
-        respuesta,
-        slug: direccion,
-        responsables,
-        publicar,
-      });
-      if (r.ok) {
-        setGuardado(
-          publicar ? 'Publicado. Ya se ve en el sitio.' : 'Borrador guardado.',
-        );
-        router.refresh();
-      } else {
-        setError(r.error);
-      }
-    });
-  }
+  const contenido = {
+    id: inicial.id,
+    categoriaId,
+    pregunta,
+    respuesta,
+    slug: direccion,
+    responsables,
+  };
+  const estado = useGuardado(JSON.stringify(contenido));
+  const guardar = (publicar: boolean) =>
+    estado.guardar(
+      () => guardarGuia({ ...contenido, publicar }),
+      publicar ? 'Publicado. Ya se ve en el sitio.' : 'Borrador guardado.',
+    );
 
   return (
     <div className="grid gap-8 lg:grid-cols-[45fr_55fr]">
@@ -107,7 +95,7 @@ export function EditorGuia({
             value={pregunta}
             onChange={(e) => alEscribirTitulo(e.target.value)}
             placeholder="¿Cómo pido una cita con la consejera?"
-            className="border-borde focus:border-azul-700 mt-2 w-full rounded-xl border-2 px-4 py-3.5 text-[17px]"
+            className="bg-crema border-borde focus:border-azul-700 mt-2 w-full rounded-xl border-2 px-4 py-3.5 text-[17px]"
           />
         </div>
 
@@ -119,7 +107,7 @@ export function EditorGuia({
             id="categoria"
             value={categoriaId}
             onChange={(e) => setCategoriaId(e.target.value)}
-            className="border-borde focus:border-azul-700 mt-2 w-full rounded-xl border-2 bg-white px-4 py-3.5 text-[17px]"
+            className="border-borde focus:border-azul-700 bg-crema mt-2 w-full rounded-xl border-2 px-4 py-3.5 text-[17px]"
           >
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>
@@ -154,7 +142,7 @@ export function EditorGuia({
                   className={`cursor-pointer rounded-full border-2 px-3.5 py-1.5 text-sm ${
                     puesto
                       ? 'border-azul-700 bg-azul-700 text-white'
-                      : 'border-borde text-tinta bg-white'
+                      : 'border-borde text-tinta bg-crema'
                   }`}
                 >
                   <input
@@ -174,7 +162,7 @@ export function EditorGuia({
           </div>
         </fieldset>
 
-        <details className="border-borde rounded-xl border bg-white px-4 py-3">
+        <details className="border-borde bg-crema rounded-xl border px-4 py-3">
           <summary className="text-gris cursor-pointer text-sm">
             Dirección de la página (avanzado)
           </summary>
@@ -184,7 +172,7 @@ export function EditorGuia({
               setTocoDireccion(true);
               setDireccion(aDireccion(e.target.value));
             }}
-            className="border-borde mt-3 w-full rounded-lg border px-3 py-2 font-mono text-sm"
+            className="bg-crema border-borde mt-3 w-full rounded-lg border px-3 py-2 font-mono text-sm"
           />
           <p className="text-gris mt-2 text-xs">
             /guias/{direccion || '…'} — se calcula sola desde la pregunta.
@@ -216,34 +204,11 @@ export function EditorGuia({
       </VistaPrevia>
 
       {/* ── Barra de guardado ─────────────────────────────────────────── */}
-      <div className="border-borde bg-papel sticky bottom-0 z-10 -mx-5 mt-2 flex flex-wrap items-center justify-between gap-4 border-t px-5 py-4 lg:col-span-2">
-        <p role="status" className="text-gris text-sm">
-          {error ? (
-            <span className="text-rosa-700 font-medium">{error}</span>
-          ) : (
-            (guardado ?? 'Nada se ve en el sitio hasta que pulses Publicar.')
-          )}
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => guardar(false)}
-            disabled={pendiente}
-            className="border-azul-700 text-azul-700 hover:bg-azul-100 rounded-xl border-2 px-5 py-2.5 font-semibold disabled:opacity-50"
-          >
-            Guardar borrador
-          </button>
-          <button
-            type="button"
-            onClick={() => guardar(true)}
-            disabled={pendiente || !listo}
-            title={listo ? undefined : 'Arregla lo que está en rojo'}
-            className="bg-azul-700 hover:bg-azul-900 rounded-xl px-6 py-2.5 font-semibold text-white disabled:opacity-40"
-          >
-            {pendiente ? 'Guardando…' : 'Publicar'}
-          </button>
-        </div>
-      </div>
+      <BarraGuardado
+        estado={estado}
+        puedePublicar={listo}
+        alGuardar={guardar}
+      />
     </div>
   );
 }

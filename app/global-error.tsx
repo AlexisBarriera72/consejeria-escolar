@@ -13,7 +13,7 @@
  * Justo el tipo de fallo que un humano leyendo el código no encuentra nunca,
  * porque el código no es suyo.
  */
-export default function GlobalError({ reset }: { reset: () => void }) {
+export default function GlobalError({ retry }: { retry: () => void }) {
   return (
     <html lang="es">
       <body
@@ -22,7 +22,7 @@ export default function GlobalError({ reset }: { reset: () => void }) {
           minHeight: '100dvh',
           display: 'grid',
           placeItems: 'center',
-          background: '#fbfaf7',
+          background: '#f5eedf',
           color: '#16202e',
           fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
           fontSize: 17,
@@ -40,20 +40,20 @@ export default function GlobalError({ reset }: { reset: () => void }) {
           >
             Algo falló de nuestro lado
           </h1>
-          <p style={{ color: '#5b6676', margin: '0 0 1.75rem' }}>
+          <p style={{ color: '#3a414c', margin: '0 0 1.75rem' }}>
             No es culpa tuya. Puedes intentar de nuevo, y si sigue igual,
             avísale a la oficina de consejería.
           </p>
           <button
             type="button"
-            onClick={reset}
+            onClick={retry}
             style={{
               font: 'inherit',
               fontWeight: 600,
               padding: '.85rem 1.6rem',
               borderRadius: '.75rem',
-              border: '2px solid #2f5ea8',
-              background: '#2f5ea8',
+              border: '2px solid #204073',
+              background: '#204073',
               color: '#fff',
               cursor: 'pointer',
             }}

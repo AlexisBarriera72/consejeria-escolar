@@ -1,7 +1,12 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { Anuncio, Perfil, PlantillaId } from '@/lib/tipos';
 import { TextoRico } from '../TextoRico';
 import { FotoPerfil } from '../FotoPerfil';
+import { Sello } from '../Sello';
+import { soloTexto } from '@/lib/busqueda';
+import { conMayuscula, diaDeEvento } from '@/lib/fechas';
+import { cn } from '@/lib/utils';
 
 /**
  * Un esquema, ocho pieles (doc 02).
@@ -21,6 +26,10 @@ export type PropsPlantilla = {
   anuncio: Anuncio;
   autor: Perfil | null;
   fecha: string;
+  /** El nombre de la escuela, el mismo que se edita en la portada. */
+  escuela: string;
+  /** `h2` cuando el anuncio va dentro de una página que ya tiene su título. */
+  titular?: 'h1' | 'h2';
 };
 
 // ── Piezas compartidas ─────────────────────────────────────────────────────
@@ -30,38 +39,71 @@ function Autor({ autor, fecha }: { autor: Perfil | null; fecha: string }) {
     <div className="text-gris flex flex-wrap items-center gap-3 text-sm">
       <span>{fecha}</span>
       {autor ? (
-        <>
-          <span aria-hidden>·</span>
-          <Link
-            href={`/consejered/${autor.slug}`}
-            className="text-azul-700 flex items-center gap-2 rounded underline"
-          >
-            <FotoPerfil perfil={autor} tamano="mini" />
-            {autor.nombre}
-          </Link>
-        </>
+        <Link
+          href={`/consejered/${autor.slug}`}
+          className="text-azul-700 flex items-center gap-2 rounded underline"
+        >
+          <FotoPerfil perfil={autor} tamano="mini" />
+          {autor.nombre}
+        </Link>
       ) : null}
     </div>
   );
 }
 
-function DatosEvento({ anuncio }: { anuncio: Anuncio }) {
-  if (!anuncio.fechaEvento && !anuncio.lugar && !anuncio.horaTexto) return null;
+/**
+ * Cuándo y dónde. Es lo que alguien busca en un anuncio de evento, así que
+ * las ocho plantillas lo enseñan: en siete faltaba el DÍA, y quien publicaba
+ * lo había escrito en el formulario convencido de que salía.
+ */
+function DatosEvento({
+  anuncio,
+  oscuro = false,
+}: {
+  anuncio: Anuncio;
+  oscuro?: boolean;
+}) {
+  const datos = [
+    {
+      nombre: 'Día',
+      valor:
+        anuncio.fechaEvento && conMayuscula(diaDeEvento(anuncio.fechaEvento)),
+    },
+    { nombre: 'Hora', valor: anuncio.horaTexto },
+    { nombre: 'Lugar', valor: anuncio.lugar },
+  ].filter((d) => d.valor);
+  if (datos.length === 0) return null;
+
   return (
-    <dl className="border-borde text-tinta mt-6 grid gap-2 border-t pt-4 text-sm sm:grid-cols-3">
-      {anuncio.horaTexto ? (
-        <div>
-          <dt className="text-gris">Hora</dt>
-          <dd className="font-medium">{anuncio.horaTexto}</dd>
+    <dl
+      className={`mt-6 grid gap-x-6 gap-y-3 border-t pt-4 sm:grid-cols-3 ${oscuro ? 'border-tiza/50' : 'border-tinta/25'}`}
+    >
+      {datos.map((d) => (
+        <div key={d.nombre}>
+          <dt className={`text-sm ${oscuro ? 'text-tiza' : 'text-gris'}`}>
+            {d.nombre}
+          </dt>
+          <dd className="font-semibold">{d.valor}</dd>
         </div>
-      ) : null}
-      {anuncio.lugar ? (
-        <div>
-          <dt className="text-gris">Lugar</dt>
-          <dd className="font-medium">{anuncio.lugar}</dd>
-        </div>
-      ) : null}
+      ))}
     </dl>
+  );
+}
+
+/** La foto, entera y con su proporción: es un afiche o una captura tantas
+ *  veces como una foto, y recortar un afiche le corta la fecha. */
+function Foto({ anuncio }: { anuncio: Anuncio }) {
+  const foto = anuncio.imagen;
+  if (!foto) return null;
+  return (
+    <Image
+      src={foto.url}
+      alt={foto.alt}
+      width={foto.ancho}
+      height={foto.alto}
+      sizes="(min-width: 768px) 44rem, 100vw"
+      className="mx-auto mt-6 max-h-[36rem] w-auto rounded-lg"
+    />
   );
 }
 
@@ -83,7 +125,20 @@ function Etiquetas({ etiquetas }: { etiquetas: string[] }) {
 
 // ── 1. Periódico ───────────────────────────────────────────────────────────
 
-function Periodico({ anuncio, autor, fecha }: PropsPlantilla) {
+/** La letra grande que abre la noticia. */
+const CAPITULAR =
+  '[&>p:first-child::first-letter]:font-periodico [&>p:first-child::first-letter]:float-left [&>p:first-child::first-letter]:mt-1 [&>p:first-child::first-letter]:mr-2 [&>p:first-child::first-letter]:text-6xl [&>p:first-child::first-letter]:leading-none [&>p:first-child::first-letter]:font-bold';
+
+function Periodico({
+  anuncio,
+  autor,
+  fecha,
+  escuela,
+  titular: Titular = 'h1',
+}: PropsPlantilla) {
+  // Con un aviso de dos líneas, las columnas y la capitular se pisan entre sí.
+  const largo = soloTexto(anuncio.cuerpo).length;
+
   return (
     <article className="bg-papel-prensa text-tinta rounded-2xl px-6 py-8 sm:px-10 sm:py-10">
       <header className="border-tinta border-b-2 pb-3 text-center">
@@ -91,13 +146,13 @@ function Periodico({ anuncio, autor, fecha }: PropsPlantilla) {
           El Boletín Escolar
         </p>
         <p className="text-gris mt-2 text-xs tracking-[0.2em] uppercase">
-          Escuela Superior [Nombre] · {fecha}
+          {escuela} · {fecha}
         </p>
       </header>
 
-      <h1 className="font-periodico mt-7 text-center text-3xl leading-tight font-bold sm:text-4xl">
+      <Titular className="font-periodico mt-7 text-center text-3xl leading-tight font-bold sm:text-4xl">
         {anuncio.titulo}
-      </h1>
+      </Titular>
       {anuncio.bajada ? (
         <p className="text-gris mt-2 text-center text-lg italic">
           {anuncio.bajada}
@@ -107,9 +162,13 @@ function Periodico({ anuncio, autor, fecha }: PropsPlantilla) {
       <div className="border-tinta/25 mt-6 border-t pt-6">
         {/* Dos columnas solo en pantalla ancha: en un teléfono, columnas de
             texto obligan a subir y bajar por cada una. */}
+        <Foto anuncio={anuncio} />
         <TextoRico
           html={anuncio.cuerpo}
-          className="[&>p:first-child::first-letter]:font-periodico sm:columns-2 sm:gap-8 [&>p:first-child::first-letter]:float-left [&>p:first-child::first-letter]:mt-1 [&>p:first-child::first-letter]:mr-2 [&>p:first-child::first-letter]:text-6xl [&>p:first-child::first-letter]:leading-none [&>p:first-child::first-letter]:font-bold"
+          className={cn(
+            largo > 600 && 'sm:columns-2 sm:gap-8',
+            largo > 200 && CAPITULAR,
+          )}
         />
       </div>
 
@@ -123,18 +182,24 @@ function Periodico({ anuncio, autor, fecha }: PropsPlantilla) {
 
 // ── 2. Artículo (blog) ─────────────────────────────────────────────────────
 
-function Blog({ anuncio, autor, fecha }: PropsPlantilla) {
+function Blog({
+  anuncio,
+  autor,
+  fecha,
+  titular: Titular = 'h1',
+}: PropsPlantilla) {
   return (
-    <article className="border-borde rounded-2xl border bg-white px-6 py-8 sm:px-10">
-      <h1 className="font-titulo text-azul-900 text-3xl font-bold sm:text-4xl">
+    <article className="border-tinta/60 bg-crema rounded-2xl border px-6 py-8 sm:px-10">
+      <Titular className="font-titulo text-azul-900 text-3xl font-bold sm:text-4xl">
         {anuncio.titulo}
-      </h1>
+      </Titular>
       {anuncio.bajada ? (
         <p className="text-gris mt-3 text-lg">{anuncio.bajada}</p>
       ) : null}
       <div className="mt-5">
         <Autor autor={autor} fecha={fecha} />
       </div>
+      <Foto anuncio={anuncio} />
       <TextoRico
         html={anuncio.cuerpo}
         className="text-tinta mt-7 text-[1.05rem] leading-relaxed"
@@ -147,7 +212,12 @@ function Blog({ anuncio, autor, fecha }: PropsPlantilla) {
 
 // ── 3. Afiche ──────────────────────────────────────────────────────────────
 
-function Afiche({ anuncio, autor, fecha }: PropsPlantilla) {
+function Afiche({
+  anuncio,
+  autor,
+  fecha,
+  titular: Titular = 'h1',
+}: PropsPlantilla) {
   const dia = anuncio.fechaEvento
     ? new Date(anuncio.fechaEvento).getUTCDate()
     : null;
@@ -159,9 +229,9 @@ function Afiche({ anuncio, autor, fecha }: PropsPlantilla) {
           <p className="text-sm font-bold tracking-[0.2em] uppercase">
             No te lo pierdas
           </p>
-          <h1 className="font-titulo mt-3 text-4xl leading-[1.05] font-black sm:text-6xl">
+          <Titular className="font-titulo mt-3 text-4xl leading-[1.05] font-black sm:text-6xl">
             {anuncio.titulo}
-          </h1>
+          </Titular>
           {anuncio.bajada ? (
             <p className="mt-4 text-xl font-medium">{anuncio.bajada}</p>
           ) : null}
@@ -182,7 +252,8 @@ function Afiche({ anuncio, autor, fecha }: PropsPlantilla) {
         ) : null}
       </div>
 
-      <div className="bg-white px-6 py-7 sm:px-10">
+      <div className="bg-crema px-6 py-7 sm:px-10">
+        <Foto anuncio={anuncio} />
         <TextoRico html={anuncio.cuerpo} className="text-tinta" />
         <DatosEvento anuncio={anuncio} />
         <div className="mt-5">
@@ -195,7 +266,12 @@ function Afiche({ anuncio, autor, fecha }: PropsPlantilla) {
 
 // ── 4. Notita ──────────────────────────────────────────────────────────────
 
-function Notita({ anuncio, autor, fecha }: PropsPlantilla) {
+function Notita({
+  anuncio,
+  autor,
+  fecha,
+  titular: Titular = 'h1',
+}: PropsPlantilla) {
   return (
     <div className="relative px-2 py-6">
       {/* Cinta adhesiva en dos esquinas */}
@@ -217,14 +293,15 @@ function Notita({ anuncio, autor, fecha }: PropsPlantilla) {
         {/* Solo el titular va en manuscrita. El cuerpo se queda en la
             tipografía de siempre: una nota escrita a mano es simpática hasta
             que hay que leer tres párrafos. */}
-        <h1 className="font-manuscrita text-azul-900 text-4xl leading-tight font-bold sm:text-5xl">
+        <Titular className="font-manuscrita text-azul-900 text-4xl leading-tight font-bold sm:text-5xl">
           {anuncio.titulo}
-        </h1>
+        </Titular>
         {anuncio.bajada ? (
           <p className="font-manuscrita text-gris mt-1 text-2xl">
             {anuncio.bajada}
           </p>
         ) : null}
+        <Foto anuncio={anuncio} />
         <TextoRico html={anuncio.cuerpo} className="mt-6 leading-[2.1rem]" />
         <DatosEvento anuncio={anuncio} />
         <div className="mt-6">
@@ -237,7 +314,12 @@ function Notita({ anuncio, autor, fecha }: PropsPlantilla) {
 
 // ── 5. Tablón (corcho) ─────────────────────────────────────────────────────
 
-function Corcho({ anuncio, autor, fecha }: PropsPlantilla) {
+function Corcho({
+  anuncio,
+  autor,
+  fecha,
+  titular: Titular = 'h1',
+}: PropsPlantilla) {
   return (
     <div
       className="bg-corcho rounded-2xl p-6 sm:p-10"
@@ -248,18 +330,19 @@ function Corcho({ anuncio, autor, fecha }: PropsPlantilla) {
         backgroundPosition: '0 0, 4px 6px',
       }}
     >
-      <article className="text-tinta relative rotate-[0.6deg] rounded-sm bg-white px-6 py-9 shadow-xl sm:px-10">
+      <article className="text-tinta bg-crema relative rotate-[0.6deg] rounded-sm px-6 py-9 shadow-xl sm:px-10">
         {/* La chincheta */}
         <span
           aria-hidden
           className="bg-rosa-700 absolute -top-3 left-1/2 h-6 w-6 -translate-x-1/2 rounded-full shadow-md ring-4 ring-white/50"
         />
-        <h1 className="font-titulo text-azul-900 text-3xl font-bold">
+        <Titular className="font-titulo text-azul-900 text-3xl font-bold">
           {anuncio.titulo}
-        </h1>
+        </Titular>
         {anuncio.bajada ? (
           <p className="text-gris mt-2">{anuncio.bajada}</p>
         ) : null}
+        <Foto anuncio={anuncio} />
         <TextoRico html={anuncio.cuerpo} className="mt-5" />
         <DatosEvento anuncio={anuncio} />
         <div className="mt-5">
@@ -272,43 +355,53 @@ function Corcho({ anuncio, autor, fecha }: PropsPlantilla) {
 
 // ── 6. Comunicado oficial ──────────────────────────────────────────────────
 
-function Comunicado({ anuncio, autor, fecha }: PropsPlantilla) {
+function Comunicado({
+  anuncio,
+  autor,
+  fecha,
+  escuela,
+  titular: Titular = 'h1',
+}: PropsPlantilla) {
   return (
-    <article className="border-azul-900/25 text-tinta rounded-sm border-2 bg-white px-6 py-8 sm:px-12 sm:py-10">
+    <article className="border-azul-900/25 text-tinta bg-crema rounded-sm border-2 px-6 py-8 sm:px-12 sm:py-10">
       <header className="flex items-start gap-5">
         <span
           aria-hidden
-          className="border-azul-900 text-azul-900 grid h-16 w-16 shrink-0 place-items-center rounded-full border-2 text-[0.6rem] leading-tight font-bold tracking-widest"
+          className="border-azul-900 text-azul-900 grid h-16 w-16 shrink-0 place-items-center rounded-full border-2"
         >
-          SELLO
+          <Sello petalos={12} className="h-10 w-10" />
         </span>
         <div className="min-w-0">
           <p className="text-azul-900 text-sm font-bold tracking-[0.18em] uppercase">
             Comunicado oficial
           </p>
-          <p className="text-gris text-sm">Escuela Superior [Nombre]</p>
+          <p className="text-gris text-sm">{escuela}</p>
         </div>
       </header>
 
-      <dl className="border-azul-900/20 mt-7 space-y-1.5 border-y py-4 text-sm">
+      <Titular className="font-titulo text-azul-900 mt-7 text-3xl leading-tight font-bold">
+        {anuncio.titulo}
+      </Titular>
+      {anuncio.bajada ? (
+        <p className="text-gris mt-2 text-lg">{anuncio.bajada}</p>
+      ) : null}
+
+      <dl className="border-azul-900/20 mt-6 space-y-1.5 border-y py-4 text-sm">
         <div className="flex gap-3">
-          <dt className="text-gris w-20 shrink-0 font-semibold">PARA:</dt>
+          <dt className="text-gris w-20 shrink-0 font-semibold">Para</dt>
           <dd>Comunidad escolar</dd>
         </div>
         <div className="flex gap-3">
-          <dt className="text-gris w-20 shrink-0 font-semibold">DE:</dt>
+          <dt className="text-gris w-20 shrink-0 font-semibold">De</dt>
           <dd>{autor ? autor.nombre : 'Oficina de Consejería'}</dd>
         </div>
         <div className="flex gap-3">
-          <dt className="text-gris w-20 shrink-0 font-semibold">FECHA:</dt>
+          <dt className="text-gris w-20 shrink-0 font-semibold">Fecha</dt>
           <dd>{fecha}</dd>
-        </div>
-        <div className="flex gap-3">
-          <dt className="text-gris w-20 shrink-0 font-semibold">ASUNTO:</dt>
-          <dd className="font-semibold">{anuncio.titulo}</dd>
         </div>
       </dl>
 
+      <Foto anuncio={anuncio} />
       <TextoRico html={anuncio.cuerpo} className="mt-6 leading-relaxed" />
       <DatosEvento anuncio={anuncio} />
     </article>
@@ -317,7 +410,12 @@ function Comunicado({ anuncio, autor, fecha }: PropsPlantilla) {
 
 // ── 7. Pizarra ─────────────────────────────────────────────────────────────
 
-function Pizarra({ anuncio, autor, fecha }: PropsPlantilla) {
+function Pizarra({
+  anuncio,
+  autor,
+  fecha,
+  titular: Titular = 'h1',
+}: PropsPlantilla) {
   return (
     <article className="bg-pizarra text-tiza relative overflow-hidden rounded-2xl border-8 border-[#8a6a44] px-6 py-9 sm:px-10">
       {/* Manchas de borrador. Muy tenues a propósito: si oscurecieran el
@@ -331,26 +429,28 @@ function Pizarra({ anuncio, autor, fecha }: PropsPlantilla) {
         }}
       />
       <div className="relative">
-        <h1 className="font-tiza text-4xl leading-tight font-bold sm:text-5xl">
+        <Titular className="font-tiza text-4xl leading-tight font-bold sm:text-5xl">
           {anuncio.titulo}
-        </h1>
+        </Titular>
         {anuncio.bajada ? (
           <p className="font-tiza mt-2 text-xl opacity-90">{anuncio.bajada}</p>
         ) : null}
         {/* Cuerpo en la tipografía normal: la tiza es para el titular. */}
-        <TextoRico html={anuncio.cuerpo} className="mt-6 leading-relaxed" />
-        <div className="mt-7 flex flex-wrap gap-3 text-sm opacity-80">
+        <Foto anuncio={anuncio} />
+        <TextoRico
+          html={anuncio.cuerpo}
+          className="[&_a]:text-tiza mt-6 leading-relaxed"
+        />
+        <DatosEvento anuncio={anuncio} oscuro />
+        <div className="mt-7 flex flex-wrap gap-3 text-sm">
           <span>{fecha}</span>
           {autor ? (
-            <>
-              <span aria-hidden>·</span>
-              <Link
-                href={`/consejered/${autor.slug}`}
-                className="rounded underline"
-              >
-                {autor.nombre}
-              </Link>
-            </>
+            <Link
+              href={`/consejered/${autor.slug}`}
+              className="rounded underline"
+            >
+              {autor.nombre}
+            </Link>
           ) : null}
         </div>
       </div>
@@ -360,19 +460,25 @@ function Pizarra({ anuncio, autor, fecha }: PropsPlantilla) {
 
 // ── 8. Urgente ─────────────────────────────────────────────────────────────
 
-function Urgente({ anuncio, autor, fecha }: PropsPlantilla) {
+function Urgente({
+  anuncio,
+  autor,
+  fecha,
+  titular: Titular = 'h1',
+}: PropsPlantilla) {
   return (
-    <article className="border-rosa-700 overflow-hidden rounded-2xl border-2 bg-white">
+    <article className="border-rosa-700 bg-crema overflow-hidden rounded-2xl border-2">
       <p className="bg-rosa-700 px-6 py-3 text-sm font-bold tracking-[0.2em] text-white uppercase">
         Aviso importante
       </p>
       <div className="text-tinta px-6 py-7 sm:px-10">
-        <h1 className="font-titulo text-2xl font-bold sm:text-3xl">
+        <Titular className="font-titulo text-2xl font-bold sm:text-3xl">
           {anuncio.titulo}
-        </h1>
+        </Titular>
         {anuncio.bajada ? (
           <p className="mt-2 font-medium">{anuncio.bajada}</p>
         ) : null}
+        <Foto anuncio={anuncio} />
         <TextoRico html={anuncio.cuerpo} className="mt-5" />
         <DatosEvento anuncio={anuncio} />
         <div className="mt-5">

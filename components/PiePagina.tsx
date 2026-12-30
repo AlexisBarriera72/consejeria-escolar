@@ -63,7 +63,7 @@ export function PiePagina({
   const escribir = campo ?? ((_c: string, v: string) => v);
 
   return (
-    <footer className="mt-24">
+    <footer className="mt-14">
       <svg
         viewBox="0 0 1440 48"
         preserveAspectRatio="none"
@@ -77,9 +77,9 @@ export function PiePagina({
       </svg>
 
       <div className="bg-crema">
-        <div className="contenedor relative py-14">
-          <div className="grid gap-12 md:grid-cols-[1.5fr_repeat(3,1fr)]">
-            <div>
+        <div className="contenedor relative py-10 sm:py-14">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.5fr_repeat(3,1fr)] md:gap-12">
+            <div className="col-span-2 md:col-span-1">
               <p className="text-tinta flex items-center gap-3">
                 <Sello className="text-azul-700 h-7 w-7" />
                 <span className="font-titulo text-xl font-bold">
@@ -96,8 +96,8 @@ export function PiePagina({
                     href="/calendario"
                     className="bg-azul-100 text-azul-900 hover:bg-azul-700 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:text-white"
                   >
-                    <IconoLugar className="h-5 w-5" />
-                    <span className="sr-only">Dónde y cuándo encontrarnos</span>
+                    <IconoCalendario className="h-5 w-5" />
+                    <span className="sr-only">Qué días encontrarnos</span>
                   </Link>
                 </li>
                 <li>
@@ -105,8 +105,10 @@ export function PiePagina({
                     href="/consejered"
                     className="bg-azul-100 text-azul-900 hover:bg-azul-700 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:text-white"
                   >
-                    <IconoCalendario className="h-5 w-5" />
-                    <span className="sr-only">El equipo de la oficina</span>
+                    <IconoLugar className="h-5 w-5" />
+                    <span className="sr-only">
+                      Quiénes somos y dónde estamos
+                    </span>
                   </Link>
                 </li>
               </ul>
@@ -143,7 +145,7 @@ export function PiePagina({
               Antes estaba escrito a mano aquí y en la cejilla de arriba, así
               que cambiarlo en el panel lo cambiaba en un sitio y en el otro
               seguía poniendo «[Nombre]», sin ninguna pista de por qué. */}
-          <p>© 2026 Consejería Escolar · {portada.escuela}</p>
+          <p>Consejería Escolar · {portada.escuela}</p>
           <p className="flex items-center gap-2.5">
             Este sitio no recoge datos personales.
             <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4">

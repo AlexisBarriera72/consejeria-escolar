@@ -17,25 +17,49 @@
  */
 
 export type NombreArchivo =
-  | 'categorias'
-  | 'preguntas'
-  | 'noticias'
-  | 'perfiles'
-  | 'aviso'
-  | 'portada';
+  'categorias' | 'preguntas' | 'noticias' | 'perfiles' | 'aviso' | 'portada';
+
+/**
+ * Un archivo tal como está AHORA, con la marca de su versión.
+ *
+ * `version` es el sha de GitHub. En disco no hay, y es `undefined`: en
+ * desarrollo solo escribe una persona.
+ */
+export type Fresco<T> = { datos: T; version: string | undefined };
+
+/** Alguien guardó entre que se leyó el archivo y que se quiso escribir. */
+export class ConflictoDeEdicion extends Error {
+  constructor() {
+    super(
+      'Alguien más guardó cambios hace un momento. Copia lo que escribiste, recarga la página y vuelve a intentarlo.',
+    );
+    this.name = 'ConflictoDeEdicion';
+  }
+}
 
 export interface FuenteContenido {
   /** Nombre para los mensajes de diagnóstico. */
   readonly nombre: string;
 
+  /** Para enseñar: puede venir de la caché. */
   leer<T>(archivo: NombreArchivo): Promise<T>;
+
+  /** Para editar: siempre del origen, y con su versión. */
+  leerFresco<T>(archivo: NombreArchivo): Promise<Fresco<T>>;
 
   /**
    * @param mensaje queda como mensaje del commit en GitHub. Se escribe
    *   pensando en quien lo lea dentro de dos años en `git log`, no en la
    *   máquina: "Sra. Rivera actualizó el anuncio sobre becas".
+   * @param version la que devolvió `leerFresco`. Si ya no es la actual, lanza
+   *   `ConflictoDeEdicion` en vez de pisar el cambio de otra persona.
    */
-  escribir<T>(archivo: NombreArchivo, datos: T, mensaje: string): Promise<void>;
+  escribir<T>(
+    archivo: NombreArchivo,
+    datos: T,
+    mensaje: string,
+    version: string | undefined,
+  ): Promise<void>;
 }
 
 /**
@@ -46,4 +70,7 @@ export interface FuenteContenido {
  */
 export interface FuenteArchivos {
   subir(ruta: string, bytes: Uint8Array, mensaje: string): Promise<string>;
+
+  /** Los bytes de una foto ya subida, o null si no existe. */
+  bajar(ruta: string): Promise<Uint8Array<ArrayBuffer> | null>;
 }

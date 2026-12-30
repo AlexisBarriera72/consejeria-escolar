@@ -2,7 +2,7 @@ import { MarcoPanel } from '@/components/panel/MarcoPanel';
 import { EditorNoticia } from '@/components/panel/EditorNoticia';
 import { BorrarElemento } from '@/components/panel/BorrarElemento';
 import { exigirPanel } from '@/lib/guardia';
-import { crudo, panelPerfiles } from '@/lib/contenido';
+import { crudo, obtenerPortada, panelPerfiles } from '@/lib/contenido';
 import type { Anuncio } from '@/lib/tipos';
 
 export default async function EditarNoticia({
@@ -13,9 +13,10 @@ export default async function EditarNoticia({
   const sesion = await exigirPanel();
   const { id } = await params;
 
-  const [todas, perfiles] = await Promise.all([
+  const [{ datos: todas }, perfiles, portada] = await Promise.all([
     crudo.noticias(),
     panelPerfiles(),
+    obtenerPortada(),
   ]);
 
   const existente = todas.find((a) => a.id === id) ?? null;
@@ -53,6 +54,7 @@ export default async function EditarNoticia({
       <EditorNoticia
         inicial={inicial}
         perfiles={perfiles}
+        escuela={portada.escuela}
         esNuevo={existente === null}
       />
       {existente ? (

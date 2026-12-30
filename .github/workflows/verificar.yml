@@ -1,0 +1,29 @@
+name: Verificar
+
+# Lo mismo que `npm run verificar`, en cada cambio y sin que nadie se acuerde.
+# `main` estuvo roto sin que se notara: el comando existía, pero dependía de
+# que alguien lo corriera a mano.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run verificar

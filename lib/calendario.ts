@@ -1,5 +1,6 @@
 import 'server-only';
-import ICAL from 'ical.js';
+import { diasOcupados, type Dia } from './dias-ocupados';
+import { diaEnPuertoRico } from './fechas';
 
 /**
  * Disponibilidad de la consejera, leída de un calendario iCal.
@@ -20,21 +21,16 @@ import ICAL from 'ical.js';
  * aunque la URL secreta se filtrara, no hay nada sensible que filtrar.
  */
 
-export type Dia = { fecha: string; ocupado: boolean };
-
 export type Disponibilidad =
   { ok: true; dias: Dia[] } | { ok: false; motivo: 'sin-configurar' | 'error' };
 
-const claveDia = (d: Date) => d.toISOString().slice(0, 10);
+/** Seis semanas. */
+const DIAS = 42;
 
-export async function obtenerDisponibilidad(
-  desde = new Date(),
-  dias = 42,
-): Promise<Disponibilidad> {
+export async function obtenerDisponibilidad(): Promise<Disponibilidad> {
   const url = process.env.CALENDARIO_ICS_URL;
   if (!url) return { ok: false, motivo: 'sin-configurar' };
 
-  let texto: string;
   try {
     const res = await fetch(url, {
       // Media hora de caché: el calendario de una escuela no cambia por
@@ -42,59 +38,15 @@ export async function obtenerDisponibilidad(
       next: { revalidate: 1800 },
     });
     if (!res.ok) return { ok: false, motivo: 'error' };
-    texto = await res.text();
-  } catch {
-    return { ok: false, motivo: 'error' };
-  }
-
-  try {
-    const componente = new ICAL.Component(ICAL.parse(texto));
-    const eventos = componente
-      .getAllSubcomponents('vevent')
-      .map((v) => new ICAL.Event(v));
-
-    const inicio = new Date(desde);
-    inicio.setHours(0, 0, 0, 0);
-    const fin = new Date(inicio);
-    fin.setDate(fin.getDate() + dias);
-
-    const ocupados = new Set<string>();
-
-    for (const evento of eventos) {
-      if (evento.isRecurrenceException()) continue;
-
-      if (evento.isRecurring()) {
-        // La parte que no conviene escribir a mano: la disponibilidad de una
-        // consejera es casi siempre un evento semanal, y expandir un RRULE
-        // correctamente (con excepciones, cambios de horario de verano y
-        // fines de serie) es justo donde se rompen las implementaciones
-        // caseras. Para esto está la librería.
-        const iterador = evento.iterator();
-        let siguiente = iterador.next();
-        let vueltas = 0;
-        while (siguiente && vueltas < 500) {
-          const cuando = siguiente.toJSDate();
-          if (cuando > fin) break;
-          if (cuando >= inicio) ocupados.add(claveDia(cuando));
-          siguiente = iterador.next();
-          vueltas++;
-        }
-      } else {
-        const cuando = evento.startDate.toJSDate();
-        if (cuando >= inicio && cuando <= fin) ocupados.add(claveDia(cuando));
-      }
-    }
-
-    const resultado: Dia[] = [];
-    for (let i = 0; i < dias; i++) {
-      const d = new Date(inicio);
-      d.setDate(d.getDate() + i);
-      const clave = claveDia(d);
-      resultado.push({ fecha: clave, ocupado: ocupados.has(clave) });
-    }
-
-    return { ok: true, dias: resultado };
-  } catch {
+    const hoy = diaEnPuertoRico(new Date());
+    return { ok: true, dias: diasOcupados(await res.text(), hoy, DIAS) };
+  } catch (error) {
+    // Sin el mensaje: la dirección del calendario es una contraseña, y los
+    // errores de red la llevan dentro.
+    console.error(
+      'No se pudo leer el calendario:',
+      error instanceof Error ? error.name : 'error desconocido',
+    );
     return { ok: false, motivo: 'error' };
   }
 }

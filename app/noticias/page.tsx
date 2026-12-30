@@ -8,6 +8,7 @@ import {
   obtenerDestacada,
   obtenerNoticias,
   obtenerPerfiles,
+  obtenerPortada,
   obtenerPreguntas,
 } from '@/lib/contenido';
 import { fechaCorta, fechaLarga } from '@/lib/fechas';
@@ -18,10 +19,11 @@ export const metadata: Metadata = {
 };
 
 export default async function PaginaNoticias() {
-  const [destacada, vigentes, perfiles] = await Promise.all([
+  const [destacada, vigentes, perfiles, portada] = await Promise.all([
     obtenerDestacada(),
     obtenerNoticias(),
     obtenerPerfiles(),
+    obtenerPortada(),
   ]);
 
   const porId = new Map(perfiles.map((p) => [p.id, p]));
@@ -39,8 +41,12 @@ export default async function PaginaNoticias() {
       />
 
       {destacada ? (
-        <div className="mt-8">
+        // Al ancho de una hoja, no al de la pantalla: a 1400 px las líneas del
+        // cuerpo pasan de 150 caracteres.
+        <div className="mx-auto max-w-4xl">
           <PlantillaAnuncio
+            titular="h2"
+            escuela={portada.escuela}
             anuncio={destacada}
             autor={
               destacada.autorPerfilId
@@ -58,7 +64,7 @@ export default async function PaginaNoticias() {
         <section>
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="font-titulo text-azul-900 text-2xl font-bold">
-              Anuncios anteriores
+              Más anuncios
             </h2>
             <Link
               href="/noticias/archivo"
@@ -69,8 +75,9 @@ export default async function PaginaNoticias() {
           </div>
 
           {resto.length === 0 ? (
-            <p className="text-gris border-tinta/60 mt-4 rounded-[1.25rem] border border-dashed p-8 text-center text-sm">
-              No hay más anuncios por ahora.
+            <p className="text-gris mt-4">
+              Eso es todo por ahora. Lo que ya pasó está en las ediciones
+              anteriores.
             </p>
           ) : (
             <div className="revelar mt-5 grid gap-5 sm:grid-cols-2">
@@ -119,7 +126,7 @@ export default async function PaginaNoticias() {
 async function EstadoVacio() {
   const preguntas = await obtenerPreguntas();
   return (
-    <div className="border-tinta/60 bg-azul-100/40 mt-8 rounded-[1.25rem] border border-dashed p-10 text-center">
+    <div className="border-tinta/60 bg-crema mx-auto max-w-4xl rounded-[1.25rem] border border-dashed p-8 text-center sm:p-10">
       <p className="font-titulo text-azul-900 text-xl font-bold">
         No hay anuncios nuevos ahora mismo.
       </p>
